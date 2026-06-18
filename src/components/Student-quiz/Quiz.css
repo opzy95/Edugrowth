@@ -1,0 +1,728 @@
+/* ---- Reset & Base ---- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f0f2f7;
+  color: #1a1f36;
+  min-height: 100vh;
+}
+
+/* ---- Layout Shell ---- */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ============================================
+   SIDEBAR
+   ============================================ */
+.sidebar {
+  width: 240px;
+  min-height: 100vh;
+  background: #fff;
+  border-right: 1px solid #e8eaf0;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebar-brand {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid #e8eaf0;
+}
+
+.brand-name {
+  font-size: 25px;
+  font-weight: 700;
+  color: #1a1f36;
+  letter-spacing: -0.3px;
+}
+
+.brand-sub {
+  font-size: 28px;
+  color: #7b8299;
+  margin-top: 2px;
+}
+
+.sidebar-nav {
+  padding: 16px 12px;
+  flex: 1;
+  list-style: none;
+}
+
+.sidebar-nav li {
+  margin-bottom: 2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 500;
+  color: #4a5278;
+  transition: background 0.15s, color 0.15s;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.nav-item:hover {
+  background: #f0f2f7;
+  color: #1a1f36;
+}
+
+.nav-item.active {
+  background: #1a56ff;
+  color: #fff;
+}
+
+.nav-item .nav-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.nav-item.active .nav-icon {
+  opacity: 1;
+}
+
+.sidebar-footer {
+  padding: 16px 12px 20px;
+  border-top: 1px solid #e8eaf0;
+}
+
+.milestone-card {
+  background: #f5f8ff;
+  border: 1px solid #dce4ff;
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.milestone-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a56ff;
+  margin-bottom: 6px;
+}
+
+.milestone-desc {
+  font-size: 12px;
+  color: #4a5278;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.btn-start-lesson {
+  display: block;
+  width: 100%;
+  background: #1a56ff;
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  padding: 9px 0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s;
+}
+
+.btn-start-lesson:hover {
+  background: #1445d4;
+}
+
+/* ============================================
+   TOPBAR
+   ============================================ */
+.main-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  background: #fff;
+  border-bottom: 1px solid #e8eaf0;
+  padding: 0 28px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.search-bar {
+  flex: 1;
+  max-width: 440px;
+  position: relative;
+}
+
+.search-bar input {
+  width: 100%;
+  padding: 9px 14px 9px 38px;
+  border: 1px solid #e0e3ee;
+  border-radius: 8px;
+  background: #f7f8fc;
+  font-size: 14px;
+  color: #1a1f36;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.search-bar input::placeholder {
+  color: #9ea7c0;
+}
+
+.search-bar input:focus {
+  border-color: #1a56ff;
+  background: #fff;
+}
+
+.search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: #9ea7c0;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.icon-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 7px;
+  color: #4a5278;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+
+.icon-btn:hover {
+  background: #f0f2f7;
+}
+
+.icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1a56ff 0%, #6b96ff 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ============================================
+   MAIN CONTENT
+   ============================================ */
+.main-content {
+  /* flex: 1; */
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 74px;
+  padding: 28px;
+  align-items: start;
+  margin-left: 10px;
+}
+
+/* ---- Page Header ---- */
+.page-header {
+  margin-bottom: 22px;
+}
+
+.page-title {
+  font-size: 70px;
+  font-weight: 700;
+  color: #1a1f36;
+  letter-spacing: -0.5px;
+  margin-bottom: 6px;
+}
+
+.page-subtitle {
+  font-size: 25px;
+  color: #6b7490;
+  line-height: 1.5;
+}
+
+/* ---- Tabs ---- */
+.tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid #e8eaf0;
+  margin-bottom: 22px;
+}
+
+.tab-btn {
+  padding: 10px 18px;
+  border: none;
+  background: none;
+  font-size: 20px;
+  font-weight: 500;
+  color: #7b8299;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.15s;
+  margin-bottom: -2px;
+  border-bottom: 2px solid transparent;
+}
+
+.tab-btn:hover {
+  color: #1a1f36;
+}
+
+.tab-btn.active {
+  color: #1a56ff;
+  font-weight: 600;
+  border-bottom-color: #1a56ff;
+}
+
+/* ---- Recommended Quiz Card ---- */
+.recommended-card {
+  background: #fff;
+  border: 1px solid #e8eaf0;
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.quiz-icon-wrap {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: #ebf0ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quiz-icon-wrap svg {
+  width: 26px;
+  height: 26px;
+  color: #1a56ff;
+}
+
+.quiz-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.quiz-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.quiz-title {
+  font-size: 25px;
+  font-weight: 700;
+  color: #1a1f36;
+  letter-spacing: -0.2px;
+}
+
+.badge-recommended {
+  background: #e8f5ff;
+  color: #0077cc;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.quiz-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 20px;
+  color: #6b7490;
+}
+
+.meta-item svg {
+  width: 14px;
+  height: 14px;
+}
+
+.quiz-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-primary {
+  background: #1a56ff;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 22px;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-primary:hover {
+  background: #1445d4;
+}
+
+.btn-outline {
+  background: #fff;
+  color: #1a1f36;
+  border: 1.5px solid #dce0ee;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.btn-outline:hover {
+  border-color: #1a56ff;
+  color: #1a56ff;
+  background: #f5f8ff;
+}
+
+/* ---- Upcoming Quizzes ---- */
+.upcoming-section {
+  background: #fff;
+  border: 1px solid #e8eaf0;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.section-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #1a1f36;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: #1a56ff;
+  font-size: 20px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.link-btn:hover {
+  opacity: 0.75;
+}
+
+.quiz-list {
+  list-style: none;
+}
+
+.quiz-list-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid #f0f2f7;
+  cursor: pointer;
+  transition: background 0.12s;
+  border-radius: 8px;
+}
+
+.quiz-list-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.quiz-list-item:hover .quiz-list-title {
+  color: #1a56ff;
+}
+
+.quiz-list-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quiz-list-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.quiz-list-icon.history { background: #fff5e6; color: #e07800; }
+.quiz-list-icon.science { background: #e6fff5; color: #00a86b; }
+.quiz-list-icon.literature { background: #f0e6ff; color: #7c00e0; }
+
+.quiz-list-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.quiz-list-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1a1f36;
+  margin-bottom: 2px;
+  transition: color 0.12s;
+}
+
+.quiz-list-date {
+  font-size: 12px;
+  color: #9ea7c0;
+}
+
+.chevron-icon {
+  width: 16px;
+  height: 16px;
+  color: #c0c7dd;
+  flex-shrink: 0;
+}
+
+/* ============================================
+   RIGHT SIDEBAR
+   ============================================ */
+.right-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---- Recent Results ---- */
+.results-card {
+  background: #fff;
+  border: 1px solid #e8eaf0;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.results-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1a1f36;
+  margin-bottom: 14px;
+}
+
+.result-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f2f7;
+}
+
+.result-item:last-of-type {
+  border-bottom: none;
+}
+
+.result-info .result-subject {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1a1f36;
+  margin-bottom: 2px;
+}
+
+.result-info .result-when {
+  font-size: 12px;
+  color: #9ea7c0;
+}
+
+.result-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.result-score {
+  font-size: 15px;
+  font-weight: 700;
+  min-width: 38px;
+  text-align: right;
+}
+
+.result-score.good { color: #00a86b; }
+.result-score.great { color: #1a56ff; }
+.result-score.ok { color: #e07800; }
+
+.view-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #1a56ff;
+  padding: 3px;
+  border-radius: 5px;
+  display: flex;
+  transition: background 0.12s;
+}
+
+.view-btn:hover {
+  background: #ebf0ff;
+}
+
+.view-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.see-all-link {
+  display: block;
+  width: 100%;
+  text-align: center;
+  margin-top: 12px;
+  color: #1a56ff;
+  font-size: 13px;
+  font-weight: 500;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.see-all-link:hover {
+  opacity: 0.75;
+}
+
+/* ---- Streak Card ---- */
+.streak-card {
+  background: #1a2540;
+  border-radius: 14px;
+  padding: 20px;
+  color: #fff;
+}
+
+.streak-greeting {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.streak-desc {
+  font-size: 13px;
+  color: #a8b3cc;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+
+.progress-bar-wrap {
+  background: #2d3a55;
+  border-radius: 99px;
+  height: 8px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #1a56ff 0%, #40cfab 100%);
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.progress-label {
+  font-size: 12px;
+  color: #a8b3cc;
+  text-align: right;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 1024px) {
+  .main-content {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+
+  .right-sidebar {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .results-card,
+  .streak-card {
+    flex: 1;
+    min-width: 260px;
+  }
+}
+
+@media (max-width: 720px) {
+  .sidebar {
+    display: none;
+  }
+
+  .main-content {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .recommended-card {
+    flex-direction: column;
+  }
+
+  .quiz-icon-wrap {
+    width: 44px;
+    height: 44px;
+  }
+
+  .quiz-title {
+    font-size: 16px;
+  }
+}

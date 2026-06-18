@@ -1,0 +1,388 @@
+<template>
+  <div class="dt-overlay" @click.self="$emit('close')">
+    <div class="dt-modal">
+
+      <!-- ── HEADER ── -->
+      <div class="dt-header">
+        <div class="dt-header-left">
+          <button class="dt-back-btn" @click="$emit('close')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 12H5M12 5l-7 7 7 7"/>
+            </svg>
+          </button>
+          <div class="dt-header-info">
+            <div class="dt-header-tags">
+              <span class="dt-subject-tag" :class="subjectColorClass">{{ thread.subject }}</span>
+              <span :class="['dt-status-badge', statusClass]">{{ thread.badge }}</span>
+            </div>
+            <h2 class="dt-title">{{ thread.title }}</h2>
+            <div class="dt-meta-row">
+              <img :src="thread.avatar" :alt="thread.author" class="dt-author-avatar"/>
+              <span class="dt-author-name">{{ thread.author }}</span>
+              <span class="dt-dot">·</span>
+              <span class="dt-time">{{ thread.time }}</span>
+              <span class="dt-dot">·</span>
+              <span class="dt-comment-count">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                {{ allComments.length }} {{ allComments.length === 1 ? 'reply' : 'replies' }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="dt-header-actions">
+          <button
+            v-if="isTutor"
+            class="dt-resolve-btn"
+            :class="{ resolved: thread.badge === '✓ Resolved' }"
+            @click="toggleResolve"
+          >
+            {{ thread.badge === '✓ Resolved' ? '↩ Reopen' : '✓ Mark Resolved' }}
+          </button>
+          <button class="dt-close-btn" @click="$emit('close')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ── BODY ── -->
+      <div class="dt-body">
+
+        <!-- LEFT: original post + comments -->
+        <div class="dt-thread-col">
+
+          <!-- Original post -->
+          <div class="dt-original-post">
+            <div class="dt-op-avatar-col">
+              <img :src="thread.avatar" :alt="thread.author" class="dt-op-avatar"/>
+              <div class="dt-op-line"></div>
+            </div>
+            <div class="dt-op-content">
+              <div class="dt-op-name-row">
+                <strong class="dt-op-name">{{ thread.author }}</strong>
+                <span class="dt-op-role-badge">Student</span>
+                <span class="dt-op-time">{{ thread.time }}</span>
+              </div>
+              <p class="dt-op-text">{{ thread.preview }}{{ thread.body || " ...and I've tried reviewing the textbook examples but the notation still confuses me. Any clear explanation or worked example would be really helpful!" }}</p>
+              <div class="dt-op-reactions">
+                <button class="dt-reaction-btn" @click="likePost">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/>
+                    <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+                  </svg>
+                  Helpful ({{ postLikes }})
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comments -->
+          <div class="dt-comments-section">
+            <div class="dt-comments-hdr">
+              <h3>Replies <span class="dt-reply-count">{{ allComments.length }}</span></h3>
+              <div class="dt-sort-row">
+                <button class="dt-sort-btn" :class="{ active: sortOrder === 'oldest' }" @click="sortOrder = 'oldest'">Oldest</button>
+                <button class="dt-sort-btn" :class="{ active: sortOrder === 'newest' }" @click="sortOrder = 'newest'">Newest</button>
+              </div>
+            </div>
+
+            <!-- Empty state -->
+            <div class="dt-no-comments" v-if="allComments.length === 0">
+              <div class="dt-no-comments-icon">💬</div>
+              <p>No replies yet. Be the first to respond!</p>
+            </div>
+
+            <!-- Comment list -->
+            <div class="dt-comment-list">
+              <div
+                v-for="comment in sortedComments"
+                :key="comment.id"
+                class="dt-comment"
+                :class="{ 'dt-comment-tutor': comment.role === 'tutor', 'dt-comment-pinned': comment.pinned }"
+              >
+                <!-- Pin badge -->
+                <div v-if="comment.pinned" class="dt-pinned-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                  </svg>
+                  Pinned by tutor
+                </div>
+
+                <div class="dt-comment-inner">
+                  <div class="dt-comment-avatar-col">
+                    <div class="dt-comment-avatar" :class="comment.role">
+                      {{ comment.initials }}
+                    </div>
+                    <div class="dt-comment-thread-line" v-if="comment.replies && comment.replies.length"></div>
+                  </div>
+
+                  <div class="dt-comment-content">
+                    <div class="dt-comment-name-row">
+                      <strong class="dt-comment-name">{{ comment.author }}</strong>
+                      <span class="dt-comment-role-badge" :class="comment.role">
+                        {{ comment.role === 'tutor' ? 'Tutor' : 'Student' }}
+                      </span>
+                      <span class="dt-comment-time">{{ comment.time }}</span>
+                      <div class="dt-comment-actions" v-if="isTutor">
+                        <button class="dt-pin-btn" @click="togglePin(comment)" :title="comment.pinned ? 'Unpin' : 'Pin response'">
+                          {{ comment.pinned ? '📌' : '📍' }}
+                        </button>
+                      </div>
+                    </div>
+                    <p class="dt-comment-text">{{ comment.text }}</p>
+
+                    <div class="dt-comment-footer">
+                      <button class="dt-like-btn" @click="likeComment(comment)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/>
+                          <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+                        </svg>
+                        {{ comment.likes }}
+                      </button>
+                      <button class="dt-reply-to-btn" @click="setReplyTo(comment)">↩ Reply</button>
+                    </div>
+
+                    <!-- Nested replies -->
+                    <div class="dt-nested-replies" v-if="comment.replies && comment.replies.length">
+                      <div v-for="reply in comment.replies" :key="reply.id" class="dt-nested-reply">
+                        <div class="dt-comment-avatar sm" :class="reply.role">{{ reply.initials }}</div>
+                        <div class="dt-nested-reply-content">
+                          <div class="dt-comment-name-row">
+                            <strong class="dt-comment-name">{{ reply.author }}</strong>
+                            <span class="dt-comment-role-badge" :class="reply.role">{{ reply.role === 'tutor' ? 'Tutor' : 'Student' }}</span>
+                            <span class="dt-comment-time">{{ reply.time }}</span>
+                          </div>
+                          <p class="dt-comment-text">{{ reply.text }}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT sidebar -->
+        <aside class="dt-sidebar">
+          <div class="dt-sidebar-card">
+            <h4 class="dt-sidebar-title">Thread Info</h4>
+            <div class="dt-info-row">
+              <span class="dt-info-label">Subject</span>
+              <span class="dt-info-val">{{ thread.subject }}</span>
+            </div>
+            <div class="dt-info-row">
+              <span class="dt-info-label">Status</span>
+              <span :class="['dt-info-val', statusClass]">{{ thread.badge }}</span>
+            </div>
+            <div class="dt-info-row">
+              <span class="dt-info-label">Replies</span>
+              <span class="dt-info-val">{{ allComments.length }}</span>
+            </div>
+            <div class="dt-info-row">
+              <span class="dt-info-label">Posted</span>
+              <span class="dt-info-val">{{ thread.time }}</span>
+            </div>
+          </div>
+
+          <div class="dt-sidebar-card">
+            <h4 class="dt-sidebar-title">Participants</h4>
+            <div class="dt-participants">
+              <div class="dt-participant" v-for="p in participants" :key="p.name">
+                <div class="dt-participant-av" :class="p.role">{{ p.initials }}</div>
+                <div>
+                  <div class="dt-participant-name">{{ p.name }}</div>
+                  <div class="dt-participant-role">{{ p.role === 'tutor' ? 'Tutor' : 'Student' }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+      </div><!-- /body -->
+
+      <!-- ── REPLY BOX ── -->
+      <div class="dt-reply-box">
+        <div v-if="replyingTo" class="dt-replying-to">
+          <span>↩ Replying to <strong>{{ replyingTo.author }}</strong></span>
+          <button class="dt-cancel-reply" @click="replyingTo = null">✕</button>
+        </div>
+        <div class="dt-reply-inner">
+          <div class="dt-reply-avatar" :class="currentUserRole">{{ currentUser.initials }}</div>
+          <div class="dt-reply-editor">
+            <textarea
+              class="dt-reply-textarea"
+              v-model="newComment"
+              :placeholder="replyingTo ? `Reply to ${replyingTo.author}…` : 'Write a reply…'"
+              rows="3"
+              @keydown.ctrl.enter="postComment"
+              @keydown.meta.enter="postComment"
+            ></textarea>
+            <div class="dt-reply-footer">
+              <span class="dt-reply-hint">Ctrl + Enter to post</span>
+              <div class="dt-reply-actions">
+                <button class="dt-btn-cancel-reply" @click="newComment = ''; replyingTo = null">Cancel</button>
+                <button class="dt-btn-post" :disabled="!newComment.trim()" @click="postComment">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                  </svg>
+                  Post Reply
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /modal -->
+  </div><!-- /overlay -->
+</template>
+
+<script>
+export default {
+  name: 'DiscussionThread',
+  emits: ['close', 'thread-updated'],
+
+  props: {
+    thread:      { type: Object,  required: true },
+    currentUser: { type: Object,  default: () => ({ name: 'You', initials: 'YO', role: 'student' }) },
+    isTutor:     { type: Boolean, default: false },
+  },
+
+  data() {
+    return {
+      newComment:  '',
+      replyingTo:  null,
+      sortOrder:   'oldest',
+      postLikes:   4,
+      comments: [
+        {
+          id: 1, author: 'Dr. Sarah Miller', initials: 'SM', role: 'tutor',
+          text: "Great question! The chain rule states that if you have a composite function f(g(x)), the derivative is f'(g(x)) · g'(x). Think of it as the 'outside' derivative times the 'inside' derivative. Let me know if you'd like a worked example.",
+          time: '10m ago', likes: 6, pinned: true, replies: [],
+        },
+        {
+          id: 2, author: 'Priya Kapoor', initials: 'PK', role: 'student',
+          text: "I had the same issue last week! What helped me was drawing out the function composition first. Once you can see which is f and which is g, the rule clicks.",
+          time: '6m ago', likes: 3, pinned: false, replies: [],
+        },
+      ],
+      _nextId: 10,
+    }
+  },
+
+  computed: {
+    allComments() {
+      return this.comments
+    },
+    sortedComments() {
+      const c = [...this.comments]
+      // Pinned always first
+      c.sort((a, b) => {
+        if (a.pinned && !b.pinned) return -1
+        if (!a.pinned && b.pinned) return 1
+        if (this.sortOrder === 'newest') return b.id - a.id
+        return a.id - b.id
+      })
+      return c
+    },
+    participants() {
+      const seen = new Set()
+      const list = []
+      // Thread author
+      list.push({ name: this.thread.author, initials: this.thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase(), role: 'student' })
+      seen.add(this.thread.author)
+      // Comment authors
+      this.comments.forEach(c => {
+        if (!seen.has(c.author)) {
+          seen.add(c.author)
+          list.push({ name: c.author, initials: c.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase(), role: c.role })
+        }
+      })
+      return list.slice(0, 6)
+    },
+    subjectColorClass() {
+      const map = { MATHEMATICS: 'tag-math', PHYSICS: 'tag-physics', CHEMISTRY: 'tag-chem', BIOLOGY: 'tag-bio', ENGLISH: 'tag-eng', 'ENGLISH LITERATURE': 'tag-eng' }
+      return map[this.thread.subject] || 'tag-default'
+    },
+    statusClass() {
+      if (this.thread.badge === '✓ Resolved') return 'badge-resolved'
+      if (this.thread.badge === 'Needs Attention') return 'badge-alert'
+      return 'badge-new'
+    },
+    currentUserRole() {
+      return this.isTutor ? 'tutor' : 'student'
+    },
+  },
+
+  methods: {
+    postComment() {
+      if (!this.newComment.trim()) return
+
+      const comment = {
+        id:       this._nextId++,
+        author:   this.currentUser.name,
+        initials: this.currentUser.initials,
+        role:     this.isTutor ? 'tutor' : 'student',
+        text:     this.newComment.trim(),
+        time:     'just now',
+        likes:    0,
+        pinned:   false,
+        replies:  [],
+      }
+
+      if (this.replyingTo) {
+        // Nest under parent comment
+        const parent = this.comments.find(c => c.id === this.replyingTo.id)
+        if (parent) {
+          if (!parent.replies) parent.replies = []
+          parent.replies.push({ ...comment })
+        } else {
+          this.comments.push(comment)
+        }
+        this.replyingTo = null
+      } else {
+        this.comments.push(comment)
+      }
+
+      this.newComment = ''
+
+      // Emit updated comment count back to parent
+      this.$emit('thread-updated', { id: this.thread.id, comments: this.allComments.length })
+    },
+
+    setReplyTo(comment) {
+      this.replyingTo = comment
+      this.$nextTick(() => {
+        const ta = this.$el.querySelector('.dt-reply-textarea')
+        if (ta) ta.focus()
+      })
+    },
+
+    likeComment(comment) { comment.likes++ },
+    likePost()           { this.postLikes++ },
+
+    togglePin(comment)   { comment.pinned = !comment.pinned },
+
+    toggleResolve() {
+      const updated = { ...this.thread }
+      if (updated.badge === '✓ Resolved') {
+        updated.badge      = 'New Activity'
+        updated.badgeClass = 'badge-new'
+      } else {
+        updated.badge      = '✓ Resolved'
+        updated.badgeClass = 'badge-resolved'
+        updated.borderColor = 'border-none'
+      }
+      this.$emit('thread-updated', updated)
+    },
+  },
+}
+</script>
+
+<style src="./DiscussionThread.css" scoped></style>

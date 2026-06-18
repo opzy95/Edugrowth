@@ -1,0 +1,110 @@
+<template>
+  <div class="register-page">
+    <NavBar />
+    <div class="auth-container">
+      <div class="auth-card register-card">
+        <h1>Create Account</h1>
+        <p class="subtitle">Join the learning platform</p>
+
+        <form @submit.prevent="register">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input
+              type="text"
+              v-model="name"
+              placeholder="Enter your full name"
+               required
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Email</label>
+            <input
+              type="email"
+              v-model="email"
+              placeholder="Enter your email"
+               required
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Role</label>
+            <select v-model="role">
+              <option value="">Select Role</option>
+              <option value="student">Student</option>
+              <option value="tutor">Tutor</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Password</label>
+            <input
+              type="password"
+              v-model="password"
+              placeholder="Create password"
+               required
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Confirm Password</label>
+            <input
+              type="password"
+              v-model="confirmPassword"
+              placeholder="Confirm password"
+               required
+            />
+          </div>
+
+          <button type="submit" class="btn">
+            Create Account
+          </button>
+        </form>
+
+        <p class="footer-text">
+          Already have an account?
+          <router-link to="/login">Login</router-link>
+        </p>
+      </div>
+    </div>
+    <Footer />
+  </div>
+</template>
+
+<script setup>
+import NavBar from '../landing_page/NavBar.vue'
+import Footer from '../landing_page/Footer.vue'
+import './auth.css'
+import { ref } from 'vue'
+
+const name = ref('')
+const email = ref('')
+const role = ref('')
+const password = ref('')
+const confirmPassword = ref('')
+
+const register = () => {
+  console.log({
+    name: name.value,
+    email: email.value,
+    role: role.value,
+    password: password.value,
+  })
+}
+</script>
+
+<style scoped>
+.register-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.auth-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+</style>

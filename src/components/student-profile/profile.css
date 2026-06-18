@@ -1,0 +1,683 @@
+/* ─── Reset & Base ─────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  background: #eef1f7;
+  color: #1a202c;
+}
+
+/* ─── Layout ────────────────────────────────────────────── */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ─── Sidebar ───────────────────────────────────────────── */
+.sidebar {
+  width: 300px;
+  min-width: 210px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 16px 24px;
+  gap: 0;
+  box-shadow: 1px 0 0 #e8ecf2;
+}
+
+.sidebar-brand {
+  padding: 0 8px 28px;
+}
+
+.brand-name {
+  display: block;
+  font-size: 29px;
+  font-weight: 700;
+  color: #1a56db;
+  letter-spacing: -0.3px;
+}
+
+.brand-sub {
+  display: block;
+  font-size: 19px;
+  color: #94a3b8;
+  margin-top: 1px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 21px;
+  font-weight: 500;
+  color: #64748b;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+.nav-item:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.nav-item.active {
+  background: #eff6ff;
+  color: #1a56db;
+  font-weight: 600;
+}
+
+.nav-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.start-lesson-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #1a56db;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 0;
+  font-size: 19px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 16px;
+  transition: background 0.15s;
+}
+
+.start-lesson-btn:hover {
+  background: #1648c0;
+}
+
+/* ─── Main Content ──────────────────────────────────────── */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+/* ─── Top Bar ───────────────────────────────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 28px;
+  background: #fff;
+  border-bottom: 1px solid #e8ecf2;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  width: 100%;
+  width: 100%;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  background: #f4f6fb;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 9px 14px;
+  gap: 10px;
+  flex: 1;
+  max-width: 420px;
+}
+
+.search-icon {
+  width: 22px;
+  height: 16px;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.search-bar input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13.5px;
+  color: #1a202c;
+  width: 100%;
+}
+
+.search-bar input::placeholder {
+  color: #94a3b8;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #64748b;
+  padding: 6px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  transition: background 0.15s;
+}
+
+.icon-btn:hover {
+  background: #f1f5f9;
+}
+
+.avatar-sm {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  cursor: pointer;
+}
+
+/* ─── Profile Content ───────────────────────────────────── */
+.profile-content {
+  padding: 24px 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ─── Hero Row ──────────────────────────────────────────── */
+.hero-row {
+  display: flex;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.hero-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px 32px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex: 1;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.avatar-lg {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.avatar-lg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.edit-avatar-btn {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1a56db;
+  border: 2px solid #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.honor-badge {
+  display: inline-block;
+  background: #d1fae5;
+  color: #065f46;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  width: fit-content;
+}
+
+.student-name {
+  font-size: 30px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+
+.student-meta,
+.student-since {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 17px;
+  color: #475569;
+}
+
+.student-since svg {
+  color: #22c55e;
+}
+
+/* ─── Growth Card ───────────────────────────────────────── */
+.growth-card {
+  background: #1a56db;
+  border-radius: 16px;
+  padding: 28px 28px 24px;
+  min-width: 280px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 4px 16px rgba(26,86,219,0.3);
+  position: relative;
+}
+
+.growth-label {
+  font-size: 15px;
+  color: rgba(255,255,255,0.75);
+  font-weight: 500;
+}
+
+.growth-level {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.growth-xp {
+  font-size: 19px;
+  color: rgba(255,255,255,0.85);
+}
+
+.xp-bar-track {
+  background: rgba(255,255,255,0.25);
+  border-radius: 6px;
+  height: 11px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.xp-bar-fill {
+  background: #fff;
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.4s ease;
+}
+
+.xp-percent {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.9);
+  align-self: flex-end;
+  margin-top: 2px;
+}
+
+/* ─── Info Row ──────────────────────────────────────────── */
+.info-row {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+/* ─── Cards ─────────────────────────────────────────────── */
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.card-header h2 {
+  font-size: 25px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+/* ─── Personal Card ─────────────────────────────────────── */
+.personal-card {
+  flex: 1.5;
+}
+
+.save-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  color: #1a56db;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.save-btn:hover {
+  background: #eff6ff;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-group label {
+  font-size: 17px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.form-group input {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 13px;
+  font-size: 15px;
+  color: #1e293b;
+  outline: none;
+  transition: border 0.15s;
+  font-family: inherit;
+}
+
+.form-group input:focus {
+  border-color: #1a56db;
+}
+
+/* ─── Goals Card ────────────────────────────────────────── */
+.goals-card {
+  flex: 1;
+}
+
+.add-btn {
+  background: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #64748b;
+  transition: background 0.15s;
+}
+
+.add-btn:hover {
+  background: #f1f5f9;
+}
+
+.goals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.goal-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px;
+  border: 1px solid #f1f5f9;
+  border-radius: 12px;
+  background: #fafbfd;
+}
+
+.goal-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.goal-icon--blue  { background: #eff6ff; color: #1a56db; }
+.goal-icon--green { background: #f0fdf4; color: #16a34a; }
+.goal-icon--orange{ background: #fff7ed; color: #d97706; }
+
+.goal-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.goal-text strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.goal-text span {
+  font-size: 16px;
+  color: #64748b;
+}
+
+.check-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  transition: color 0.15s;
+}
+
+.check-btn:hover {
+  color: #22c55e;
+}
+
+/* ─── Settings Card ─────────────────────────────────────── */
+.settings-card {
+  flex: 1.5;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 29px;
+  padding: 18px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.setting-item:last-child {
+  border-bottom: none;
+}
+
+.setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.setting-text strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.setting-text span {
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+/* Toggle Switch */
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.toggle-track {
+  position: absolute;
+  inset: 0;
+  background: #cbd5e1;
+  border-radius: 24px;
+  transition: background 0.2s;
+}
+
+.toggle-track::after {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  top: 3px;
+  left: 3px;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+
+.toggle input:checked + .toggle-track {
+  background: #1a56db;
+}
+
+.toggle input:checked + .toggle-track::after {
+  transform: translateX(20px);
+}
+
+/* ─── Security Card ─────────────────────────────────────── */
+.security-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.security-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.security-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #e53e3e;
+}
+
+.security-desc {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.change-password-btn {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  background: transparent;
+  border: 1.5px solid #e53e3e;
+  border-radius: 10px;
+  color: #e53e3e;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.change-password-btn:hover {
+  background: #fff5f5;
+}
+
+.tfa-btn {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  background: transparent;
+  border: none;
+  color: #1e293b;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+  transition: color 0.15s;
+}
+
+.tfa-btn:hover {
+  color: #1a56db;
+}
+
+/* ─── Responsive ────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .hero-row,
+  .info-row {
+    flex-direction: column;
+  }
+
+  .growth-card {
+    min-width: unset;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
