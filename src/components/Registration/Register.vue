@@ -7,13 +7,16 @@
         <p class="subtitle">Join the learning platform</p>
 
         <form @submit.prevent="register">
+          <div v-if="errorMessage" class="form-error">{{ errorMessage }}</div>
+          <div v-if="successMessage" class="form-success">{{ successMessage }}</div>
+
           <div class="form-group">
             <label>Full Name</label>
             <input
               type="text"
               v-model="name"
               placeholder="Enter your full name"
-               required
+              required
             />
           </div>
 
@@ -23,13 +26,13 @@
               type="email"
               v-model="email"
               placeholder="Enter your email"
-               required
+              required
             />
           </div>
 
           <div class="form-group">
             <label>Role</label>
-            <select v-model="role">
+            <select v-model="role" required>
               <option value="">Select Role</option>
               <option value="student">Student</option>
               <option value="tutor">Tutor</option>
@@ -42,7 +45,7 @@
               type="password"
               v-model="password"
               placeholder="Create password"
-               required
+              required
             />
           </div>
 
@@ -52,12 +55,12 @@
               type="password"
               v-model="confirmPassword"
               placeholder="Confirm password"
-               required
+              required
             />
           </div>
 
-          <button type="submit" class="btn">
-            Create Account
+          <button type="submit" class="btn" :disabled="isSubmitting">
+            {{ isSubmitting ? 'Creating Account...' : 'Create Account' }}
           </button>
         </form>
 
@@ -76,20 +79,60 @@ import NavBar from '../landing_page/NavBar.vue'
 import Footer from '../landing_page/Footer.vue'
 import './auth.css'
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { register as registerUser } from '../../services/authservice'
 
+const router = useRouter()
 const name = ref('')
 const email = ref('')
 const role = ref('')
 const password = ref('')
 const confirmPassword = ref('')
+const isSubmitting = ref(false)
+const errorMessage = ref('')
+const successMessage = ref('')
 
-const register = () => {
-  console.log({
-    name: name.value,
-    email: email.value,
-    role: role.value,
-    password: password.value,
-  })
+const register = async () => {
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  if (!name.value.trim() || !email.value.trim() || !role.value || !password.value || !confirmPassword.value) {
+    errorMessage.value = 'Please fill in all fields.'
+    return
+  }
+
+  if (password.value !== confirmPassword.value) {
+    errorMessage.value = 'Passwords do not match.'
+    return
+  }
+
+  isSubmitting.value = true
+
+  try {
+    const payload = {
+      name: name.value.trim(),
+      email: email.value.trim(),
+      role: role.value,
+      password: password.value,
+      password_confirmation: confirmPassword.value,
+    }
+
+    const response = await registerUser(payload)
+
+    if (response?.data?.token) {
+      localStorage.setItem('token', response.data.token)
+    }
+
+    successMessage.value = response?.data?.message || 'Account created successfully.'
+
+    setTimeout(() => {
+      router.push('/login')
+    }, 800)
+  } catch (error) {
+    errorMessage.value = error?.response?.data?.message || error?.response?.data?.error || 'Registration failed. Please try again.'
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
