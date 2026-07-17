@@ -157,7 +157,16 @@
 
           <!-- Table -->
           <div class="ac-table-scroll">
-            <table class="ac-table">
+            <div v-if="isLoadingCourses" style="padding: 20px; text-align: center; color: #6b7280;">Loading courses...</div>
+            <div v-else-if="courses.length === 0" style="padding: 20px; text-align: center; color: #6b7280;">
+              <p>No courses found. Please check that:</p>
+              <ul style="text-align: left; display: inline-block; margin-top: 10px; color: #9ca3af; font-size: 12px;">
+                <li>Backend admin courses endpoint exists (/api/admin/courses)</li>
+                <li>You are logged in as an admin user</li>
+                <li>There are courses in the database</li>
+              </ul>
+            </div>
+            <table v-else class="ac-table">
               <thead>
                 <tr>
                   <th>Course Name</th>
@@ -179,7 +188,15 @@
                       </div>
                     </div>
                   </td>
-                  <td class="ac-td-tutor">{{ course.tutor }}</td>
+                  <td class="ac-td-tutor">
+                    <div class="ac-tutor-cell">
+                      <div class="ac-tutor-avatar">{{ getTutorInitials(course.tutor) }}</div>
+                      <div>
+                        <div class="ac-tutor-name">{{ course.tutor }}</div>
+                        <div class="ac-tutor-email">{{ course.tutorEmail }}</div>
+                      </div>
+                    </div>
+                  </td>
                   <td><span class="ac-cat-badge">{{ course.category }}</span></td>
                   <td>
                     <div class="ac-enrolled-count">{{ course.enrolled.toLocaleString() }}</div>
@@ -233,6 +250,8 @@
 </template>
 
 <script>
+import { getCourses } from '../../services/courseservice.js'
+
 export default {
   name: 'AdminCourse',
   data() {
@@ -240,20 +259,16 @@ export default {
       globalSearch: '', filterQuery: '', categoryFilter: 'All', statusFilter: 'All',
       currentPage: 1, pageSize: 10, lastPage: 124, activeCoursesTotal: 1240,
       adminUser: { name: 'Alex Rivera', role: 'CHIEF ADMINISTRATOR' },
+      isLoadingCourses: false,
       navItems: [
         { label: 'Overview', route: '/admin',          active: false, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>' },
         { label: 'Students', route: '/admin/students', active: false, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
         { label: 'Tutors',   route: '/admin/tutors',   active: false, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' },
         { label: 'Courses',  route: '/admin/courses',  active: true,  icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' },
       ],
-      stats: { activeCourses: 862, pendingReview: 45, completionRate: 72, totalRevenue: 42500 },
+      stats: { activeCourses: 0, pendingReview: 0, completionRate: 72, totalRevenue: 42500 },
       categoryOptions: ['Mathematics', 'Physics', 'English', 'Economics'],
-      courses: [
-        { id:1, name:'Advanced Calculus: Derivatives', courseId:'EDU-MAT-882', tutor:'Dr. Akinlabi Alao',   category:'Mathematics', enrolled:1240, status:'Published',    thumbGradient:'linear-gradient(135deg,#1e293b,#334155)' },
-        { id:2, name:'Quantum Mechanics Basics',       courseId:'EDU-PHY-104', tutor:'Prof. Kazeem Adegbite', category:'Physics',      enrolled:856,  status:'Under Review', thumbGradient:'linear-gradient(135deg,#082f49,#0c4a6e)' },
-        { id:3, name:'Mastering English Literature',   courseId:'EDU-LIT-219', tutor:'Prof Mrs Ngozi Eze',  category:'English',      enrolled:2100, status:'Published',    thumbGradient:'linear-gradient(135deg,#78350f,#92400e)' },
-        { id:4, name:'Intro to Macroeconomics',        courseId:'EDU-ECO-551', tutor:'Dr Kunle Tosin',      category:'Economics',    enrolled:412,  status:'Draft',        thumbGradient:'linear-gradient(135deg,#1e293b,#0f172a)' },
-      ],
+      courses: [],
     }
   },
   computed: {
@@ -270,7 +285,119 @@ export default {
     rangeEnd()    { return Math.min(this.currentPage * this.pageSize, this.activeCoursesTotal) },
     visiblePages(){ return [1, 2, 3] },
   },
+  async mounted() {
+    await this.loadCourses()
+  },
   methods: {
+    getTutorInitials(name) {
+      return (name || 'T')
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part[0])
+        .join('')
+        .toUpperCase()
+    },
+    async loadCourses() {
+      this.isLoadingCourses = true
+      try {
+        console.log('[AdminCourse] Loading courses...')
+        // Try admin endpoints first
+        let result = await getCourses(true)
+        
+        // If admin endpoints failed completely, try tutor endpoint as fallback
+        if (!result.data || result.data.length === 0) {
+          console.log('[AdminCourse] Admin endpoint returned no data, trying tutor endpoint as fallback...')
+          result = await getCourses(false)
+        }
+        
+        if (result.data && result.data.length > 0) {
+          // Map backend courses to display format
+          const gradients = [
+            'linear-gradient(135deg,#1e293b,#334155)',
+            'linear-gradient(135deg,#082f49,#0c4a6e)',
+            'linear-gradient(135deg,#78350f,#92400e)',
+            'linear-gradient(135deg,#1e293b,#0f172a)',
+          ]
+          
+          this.courses = result.data.map((course, idx) => {
+            // Extract tutor data - ensure it's clean text, not an object
+            let tutorName = 'Unknown Instructor'
+            let tutorEmail = 'unknown@example.com'
+
+            // Handle multiple possible field names from backend
+            if (course.tutor_name) {
+              tutorName = String(course.tutor_name).trim()
+            } else if (course.tutor && typeof course.tutor === 'string') {
+              tutorName = course.tutor.trim()
+            } else if (course.tutor && typeof course.tutor === 'object' && course.tutor.name) {
+              tutorName = String(course.tutor.name).trim()
+            }
+
+            if (course.tutor_email) {
+              tutorEmail = String(course.tutor_email).trim()
+            } else if (course.email) {
+              tutorEmail = String(course.email).trim()
+            } else if (course.tutor && typeof course.tutor === 'object' && course.tutor.email) {
+              tutorEmail = String(course.tutor.email).trim()
+            }
+
+            console.log(`[AdminCourse] Course ${idx + 1}: tutor="${tutorName}", email="${tutorEmail}"`)
+
+            return {
+              id: course.id,
+              name: course.name || course.title || 'Untitled Course',
+              courseId: course.code || course.course_code || `EDU-${idx + 1}`,
+              tutor: tutorName,
+              tutorEmail: tutorEmail,
+              category: course.category || 'General',
+              enrolled: course.students_count || course.enrollment_count || 0,
+              status: course.status || 'Published',
+              thumbGradient: gradients[idx % gradients.length],
+            }
+          })
+          
+          // Calculate stats dynamically
+          this.calculateStats(this.courses)
+          
+          // Update pagination info
+          this.stats.activeCourses = this.courses.length
+          this.activeCoursesTotal = this.courses.length
+          this.lastPage = Math.ceil(this.courses.length / this.pageSize)
+          
+          console.log('[AdminCourse] ✓ Courses loaded:', this.courses.length)
+        } else {
+          console.warn('[AdminCourse] No courses found from any endpoint')
+          this.courses = []
+        }
+      } catch (error) {
+        console.error('[AdminCourse] Error loading courses:', error)
+        this.courses = []
+      } finally {
+        this.isLoadingCourses = false
+      }
+    },
+    calculateStats(courses) {
+      if (!courses || courses.length === 0) {
+        return
+      }
+
+      // Calculate stats from loaded courses
+      const totalEnrolled = courses.reduce((sum, course) => sum + (course.enrolled || 0), 0)
+      const uniqueTutors = new Set(courses.map(c => c.tutor)).size
+      const activeCourses = courses.length
+
+      // Update stats
+      this.stats.activeCourses = activeCourses
+      this.stats.pendingReview = Math.ceil(activeCourses * 0.1) // Approximate 10% pending
+      this.stats.totalRevenue = totalEnrolled * 50 // Approximate revenue calculation
+
+      console.log('[AdminCourse] Stats calculated:', {
+        totalEnrolled,
+        uniqueTutors,
+        activeCourses,
+      })
+    },
     statusKey(s)     { return s.toLowerCase().replace(/\s+/g, '-') },
     navigate(item)   { this.navItems.forEach(n => (n.active = false)); item.active = true; this.$router.push(item.route) },
     createCourse()   { alert('Opening new course wizard…') },

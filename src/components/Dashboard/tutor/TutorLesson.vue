@@ -1,732 +1,880 @@
 <template>
-  <div class="portal-layout">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="sidebar-brand">
-        <span class="brand-name">EduGrowth</span>
-        <span class="brand-sub">Tutor Portal</span>
-      </div>
-      <nav class="sidebar-nav">
+  <!-- Content rendered within TutorLayout (has persistent sidebar and topbar) -->
+  <div class="lesson-page">
+    <!-- Verification Required Modal -->
+    <VerificationRequiredModal
+      v-if="showVerificationModal"
+      @close="showVerificationModal = false"
+      @go-to-settings="goToSettings"
+    />
 
-          <router-link to="/tutor" class="nav-item">
-            <svg
-            class="nav-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
+    <!-- Page content (hidden if not verified) -->
+    <div v-show="!showVerificationModal">
+      <!-- Page Header -->
+      <div class="page-header">
+      <div>
+        <h1 class="page-title">Lessons</h1>
+        <p class="page-subtitle">Manage your curriculum and track student progress across all modules.</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn-filter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          </svg>
+          Filter
+        </button>
+        <button @click="openCreateLesson" class="primary-btn btn-lesson">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;margin-right:6px;">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="16" />
+            <line x1="8" y1="12" x2="16" y2="12" />
+          </svg>
+          Create Lesson
+        </button>
+      </div>
+    </div>
+
+    <!-- Modals -->
+    <TutorCreateLesson
+      v-if="showTutorCreateLesson"
+      :editLesson="editingLesson"
+      :subjects="subjects"
+      :initialSubject="selectedSubject"
+      @close="showTutorCreateLesson=false"
+      @lesson-created="addLesson"
+      @lesson-updated="updateLesson"
+    />
+
+    <CourseViewer
+      v-if="showCourseViewer && viewingLesson"
+      :lesson="viewingLesson"
+      @close="showCourseViewer = false"
+      @course-completed="onCourseCompleted"
+    />
+
+    <TutorQuizEditor
+      v-if="showTutorQuiz"
+      :lessonId="quizTargetLesson ? quizTargetLesson.id : null"
+      :initialQuestions="quizTargetLesson ? getQuizArray(quizTargetLesson) : []"
+      @close="showTutorQuiz = false"
+      @quiz-saved="saveQuiz"
+    />
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Lessons Taught</span>
+        <div class="stat-value">{{ stats.total_lessons_taught }} <span class="stat-badge green">+12%</span></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Avg. Attendance</span>
+        <div class="stat-value">{{ stats.avg_attendance }}% <span class="stat-badge green">+3%</span></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Active Students</span>
+        <div class="stat-value">{{ stats.active_students }} <span class="stat-sub">Engaged</span></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Content Mastery</span>
+        <div class="stat-value">{{ stats.content_mastery }}%</div>
+        <div class="progress-bar">
+          <div class="progress-fill" :style="{ width: stats.content_mastery + '%' }"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Course Modules Section -->
+    <div class="section-header">
+      <h2 class="section-title">Course Modules</h2>
+      <div class="view-toggle">
+        <button class="toggle-btn active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="7" height="7" />
             <rect x="13" y="3" width="7" height="7" />
             <rect x="3" y="13" width="7" height="7" />
             <rect x="13" y="13" width="7" height="7" />
           </svg>
-            Dashboard</router-link>
-          
-     
-          <router-link to="/tutor/subjects" class="nav-item">
-          <svg
-            class="nav-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-            <path
-              d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
-            />
-          </svg>
-          My Subjects
-       </router-link>
-         <router-link to="/tutor/lessons" class="nav-item">
-          <svg
-            class="nav-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path d="M9 11l3 3L22 4" />
-            <path
-              d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"
-            />
-          </svg>
-          Lessons
-         </router-link>
-      
-       <router-link to="/tutor/discussions" class="nav-item">
-          <svg
-            class="nav-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path
-              d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
-            />
-          </svg>
-          Discussions
-        </router-link>
-
-        <router-link to="/tutor/profile" class="nav-item">
-          <svg
-            class="nav-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 8v4l3 3" />
-          </svg>
-          Profile
-        </router-link>
-
-        <router-link to="/tutor/settings" class="nav-item">
-          <svg
-            class="nav-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 8v4l3 3" />
-          </svg>
-          Profile-Settings
-        </router-link>
-      </nav>
-      <!-- <button class="start-lesson-btn"><span>+</span> Start Lesson</button> -->
-    </aside>
-
-    <!-- Main Content -->
-    <main class="main-content">
-      <!-- Top Bar -->
-      <header class="topbar">
-        <div class="search-box">
-          <svg
-            class="search-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.35-4.35" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Search lessons, resources, or students..."
-          />
-        </div>
-        <div class="topbar-actions">
-          <button class="icon-btn">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-          </button>
-          <button class="icon-btn">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <circle cx="12" cy="12" r="3" />
-              <path
-                d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"
-              />
-            </svg>
-          </button>
-          <div class="user-profile">
-            <div class="user-info">
-              <span class="user-name">Dr. Sarah Miller</span>
-              <span class="user-role">Senior Mathematics Tutor</span>
-            </div>
-            <div class="avatar">SM</div>
-          </div>
-        </div>
-      </header>
-
-      <!-- Page Body -->
-      <div class="page-body">
-        <div class="content-area">
-          <!-- Page Header -->
-          <div class="page-header">
-            <div>
-              <h1 class="page-title">Lessons</h1>
-              <p class="page-subtitle">
-                Manage your curriculum and track student progress across all
-                modules.
-              </p>
-            </div>
-            <div class="page-actions">
-              <button class="btn-filter">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <polygon
-                    points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"
-                  />
-                </svg>
-                Filter
-              </button>
-
-              <!-- Grade Filter Dropdown -->
-              <!-- <div class="grade-filter-dropdown">
-                <button class="btn-grade-filter" @click="toggleGradeDropdown">
-                  <span>{{ selectedGrade }}</span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
-                <div v-if="showGradeDropdown" class="grade-dropdown-menu">
-                  <button v-for="grade in grades" :key="grade" @click="selectGrade(grade)" class="grade-option">
-                    {{ grade }}
-                  </button>
-                </div>
-              </div> -->
-              <!-- <button class="btn-create">
-
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="8" x2="12" y2="16" />
-                  <line x1="8" y1="12" x2="16" y2="12" />
-                </svg>
-                Create New Lesson
-              </button> -->
-           <button 
-@click="openCreateLesson"
-class="primary-btn btn-lesson">
-Create Lesson
-</button>
-
-     <TutorCreateLesson
-v-if="showTutorCreateLesson"
-:editLesson="editingLesson"
-@close="showTutorCreateLesson=false"
-@lesson-created="addLesson"
-@lesson-updated="updateLesson"
-/>
-
-     <CourseViewer
-v-if="showCourseViewer && viewingLesson"
-:lesson="viewingLesson"
-@close="showCourseViewer = false"
-@course-completed="onCourseCompleted"
-/>
-
-     <TutorQuizEditor
-v-if="showTutorQuiz"
-:lessonId="quizTargetLesson ? quizTargetLesson.id : null"
-:initialQuestions="quizTargetLesson ? (quizTargetLesson.quiz || []) : []"
-@close="showTutorQuiz = false"
-@quiz-saved="saveQuiz"
-/>
-            </div>
-          </div>
-
-          <!-- Stats Cards -->
-          <div class="stats-grid">
-            <div class="stat-card">
-              <span class="stat-label">Total Lessons Taught</span>
-              <div class="stat-value">
-                142 <span class="stat-badge green">+12%</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <span class="stat-label">Avg. Attendance</span>
-              <div class="stat-value">
-                94% <span class="stat-badge green">+3%</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <span class="stat-label">Active Students</span>
-              <div class="stat-value">
-                48 <span class="stat-sub">Engaged</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <span class="stat-label">Content Mastery</span>
-              <div class="stat-value">88%</div>
-              <div class="progress-bar">
-                <div class="progress-fill" style="width: 88%"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Course Modules -->
-          <div class="section-header">
-            <h2 class="section-title">Course Modules</h2>
-            <div class="view-toggle">
-              <button class="toggle-btn active">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <rect x="3" y="3" width="7" height="7" />
-                  <rect x="13" y="3" width="7" height="7" />
-                  <rect x="3" y="13" width="7" height="7" />
-                  <rect x="13" y="13" width="7" height="7" />
-                </svg>
-              </button>
-              <button class="toggle-btn">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <line x1="8" y1="6" x2="21" y2="6" />
-                  <line x1="8" y1="12" x2="21" y2="12" />
-                  <line x1="8" y1="18" x2="21" y2="18" />
-                  <line x1="3" y1="6" x2="3.01" y2="6" />
-                  <line x1="3" y1="12" x2="3.01" y2="12" />
-                  <line x1="3" y1="18" x2="3.01" y2="18" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-  <div class="modules-grid">
-
-  <div 
-    v-for="lesson in lessons"
-    :key="lesson.id"
-    class="module-card"
-  >
-
-    <div class="module-thumb blue" @click="openCourse(lesson)" style="cursor:pointer">
-      <span class="module-badge" :class="lesson.status.toLowerCase()">
-        {{ lesson.status }}
-      </span>
-      <svg class="thumb-play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <circle cx="12" cy="12" r="10"/>
-        <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/>
-      </svg>
-    </div>
-
-    <div class="module-body">
-
-      <span class="module-subject math">{{ lesson.subject }}</span>
-
-      <h3 class="module-name">{{ lesson.title }}</h3>
-
-      <div class="module-meta">
-        <span class="meta-item">{{ lesson.date }}</span>
-        <span class="meta-item">{{ lesson.students }} Students</span>
-      </div>
-
-      <!-- Quiz indicator -->
-      <div class="module-quiz-row">
-        <span class="module-quiz-badge" :class="lesson.quiz && lesson.quiz.length ? 'has-quiz' : 'no-quiz'">
-          {{ lesson.quiz && lesson.quiz.length ? `📝 ${lesson.quiz.length} question${lesson.quiz.length !== 1 ? 's' : ''}` : '📝 No quiz yet' }}
-        </span>
-      </div>
-
-      <div class="module-actions">
-        <button class="btn-open-course" @click="openCourse(lesson)">Open Course</button>
-        <button class="btn-outline" @click="editLesson(lesson)">Edit</button>
-        <button class="btn-icon-sm" @click="openQuizEditor(lesson)" title="Edit Quiz">
+        </button>
+        <button class="toggle-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 11l3 3L22 4"/>
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            <line x1="8" y1="6" x2="21" y2="6" />
+            <line x1="8" y1="12" x2="21" y2="12" />
+            <line x1="8" y1="18" x2="21" y2="18" />
+            <line x1="3" y1="6" x2="3.01" y2="6" />
+            <line x1="3" y1="12" x2="3.01" y2="12" />
+            <line x1="3" y1="18" x2="3.01" y2="18" />
           </svg>
         </button>
       </div>
-
     </div>
 
+    <!-- Lessons Grid -->
+    <div class="modules-grid">
+      <div v-for="lesson in lessons" :key="lesson.id" class="module-card">
+        <div class="module-thumb blue" @click="openCourse(lesson)" style="cursor:pointer">
+          <span class="module-badge" :class="lesson.status">{{ lesson.status }}</span>
+          <svg class="thumb-play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/>
+            <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+
+        <div class="module-body">
+          <span class="module-subject" :class="lesson.subject">{{ lesson.subject }}</span>
+          <h3 class="module-name">{{ lesson.title }}</h3>
+          <div class="module-meta">
+            <span class="meta-item">📅 {{ lesson.date }}</span>
+            <span class="meta-item">👥 {{ lesson.students_attempted }}/{{ lesson.total_enrolled }} Students</span>
+            <span class="meta-item">📊 Grade: {{ lesson.average_grade }}</span>
+          </div>
+
+          <!-- Quiz indicator -->
+          <div class="quiz-indicator">
+            <span v-if="getQuizArray(lesson).length">
+              📝 {{ getQuizArray(lesson).length }} question{{ getQuizArray(lesson).length !== 1 ? 's' : '' }}
+            </span>
+            <span v-else>📝 No quiz yet</span>
+          </div>
+
+          <div class="module-actions">
+            <button class="btn-icon" @click.stop="editLesson(lesson)" title="Edit">✏️</button>
+            <button class="btn-icon" @click.stop="deleteLesson(lesson.id)" title="Delete">🗑️</button>
+            <button v-if="getQuizArray(lesson).length" class="btn-sm" @click.stop="editQuiz(lesson)">
+              Edit Quiz
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div v-if="lessons.length === 0" class="empty-state">
+      <div class="empty-icon">📚</div>
+      <h3>No lessons yet</h3>
+      <p>Create your first lesson to get started</p>
+      <button @click="openCreateLesson" class="btn-primary">Create First Lesson</button>
+    </div>
+    </div>
   </div>
-
- </div>
-            <!-- Module 2 - Scheduled -->
-            <!-- <div class="module-card">
-              <div class="module-thumb orange">
-                <span class="module-badge scheduled">SCHEDULED</span>
-                <svg
-                  class="thumb-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                >
-                  <path
-                    d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v11m0 0h10a2 2 0 0 0 2-2V9m-12 5H3m0 0a2 2 0 0 0 2 2m-2-2v4a2 2 0 0 0 2 2h4"
-                  />
-                </svg>
-              </div>
-              <div class="module-body">
-                <span class="module-subject physics">PHYSICS</span>
-                <h3 class="module-name">Quantum Mechanics 101</h3>
-                <div class="module-meta">
-                  <span class="meta-item">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <rect x="3" y="4" width="18" height="18" rx="2" />
-                      <line x1="16" y1="2" x2="16" y2="6" />
-                      <line x1="8" y1="2" x2="8" y2="6" />
-                      <line x1="3" y1="10" x2="21" y2="10" />
-                    </svg>
-                    Oct 28
-                  </span>
-                  <span class="meta-item">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <circle cx="12" cy="12" r="10" />
-                      <polyline points="12 6 12 12 16 14" />
-                    </svg>
-                    14:00 PM
-                  </span>
-                </div>
-                <div class="module-actions">
-                  <button class="btn-outline">Preview</button>
-                  <button class="btn-icon-sm">
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                      <circle cx="12" cy="5" r="1.5" />
-                      <circle cx="12" cy="12" r="1.5" />
-                      <circle cx="12" cy="19" r="1.5" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div> -->
-
-            <!-- Module 3 - Draft -->
-            <!-- <div class="module-card">
-              <div class="module-thumb gray">
-                <span class="module-badge draft">DRAFT</span>
-                <svg
-                  class="thumb-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                >
-                  <path
-                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
-                  />
-                  <polyline points="14 2 14 8 20 8" />
-                  <line x1="16" y1="13" x2="8" y2="13" />
-                  <line x1="16" y1="17" x2="8" y2="17" />
-                  <polyline points="10 9 9 9 8 9" />
-                </svg>
-              </div>
-              <div class="module-body">
-                <span class="module-subject history">HISTORY</span>
-                <h3 class="module-name">The Industrial Revolution Effects</h3>
-                <div class="module-meta">
-                  <span class="meta-item">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <path
-                        d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
-                      />
-                      <path
-                        d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
-                      />
-                    </svg>
-                    Last edit 2h ago
-                  </span>
-                </div>
-                <div class="module-actions">
-                  <button class="btn-primary full">Continue Editing</button>
-                </div>
-              </div>
-            </div> -->
-          </div>
-
-          <!-- Recent Resources -->
-          <div class="section-header">
-            <h2 class="section-title">Recent Resources</h2>
-            <a href="#" class="view-all">View All Library</a>
-          </div>
-          <div class="resources-grid">
-            <div class="resource-card">
-              <div class="resource-icon pdf">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
-                  />
-                  <polyline points="14 2 14 8 20 8" />
-                </svg>
-              </div>
-              <div class="resource-info">
-                <span class="resource-name">Calculus_Formula_Sheet.pdf</span>
-                <span class="resource-meta">2.4 MB • Mathematics</span>
-              </div>
-            </div>
-            <div class="resource-card">
-              <div class="resource-icon video">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <rect x="2" y="3" width="20" height="14" rx="2" />
-                  <line x1="8" y1="21" x2="16" y2="21" />
-                  <line x1="12" y1="17" x2="12" y2="21" />
-                </svg>
-              </div>
-              <div class="resource-info">
-                <span class="resource-name">Derivatives_Visualized.mp4</span>
-                <span class="resource-meta">145 MB • Mathematics</span>
-              </div>
-            </div>
-            <div class="resource-card">
-              <div class="resource-icon slides">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <rect x="2" y="3" width="20" height="14" rx="2" />
-                  <polygon points="10 8 16 12 10 16 10 8" />
-                </svg>
-              </div>
-              <div class="resource-info">
-                <span class="resource-name">Lesson_3_Physics_Slides</span>
-                <span class="resource-meta">12 Slides • Physics</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right Sidebar -->
-        <aside class="right-panel">
-          <div class="upcoming-section">
-            <h2 class="panel-title">Upcoming Next</h2>
-
-            <div class="upcoming-items-row">
-              <div class="upcoming-item upcoming-urgent">
-                <span class="upcoming-time urgent">STARTING IN 15M</span>
-                <h4 class="upcoming-name">Introduction to Calculus</h4>
-                <div class="upcoming-students">
-                  <div class="student-avatar-sm">SM</div>
-                  <span>+ 11 students</span>
-                </div>
-                <button class="btn-launch">Launch Classroom</button>
-              </div>
-
-              <div class="upcoming-item upcoming-today">
-                <span class="upcoming-time today">TODAY, 4:00 PM</span>
-                <h4 class="upcoming-name">Advanced Algebra: Matrices</h4>
-                <p class="upcoming-enrolled">6 Students Registered</p>
-                <button class="btn-prepare">Prepare Materials</button>
-              </div>
-
-              <div class="upcoming-item upcoming-tomorrow">
-                <span class="upcoming-time tomorrow">TOMORROW, 10:00 AM</span>
-                <h4 class="upcoming-name">Thermodynamics Workshop</h4>
-                <button class="btn-details">View Details</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="insight-card">
-            <div class="insight-header">
-              <svg
-                class="insight-spark"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                <path d="M2 17l10 5 10-5" />
-                <path d="M2 12l10 5 10-5" />
-              </svg>
-              <span class="insight-label">Tutor Insight</span>
-            </div>
-            <p class="insight-text">
-              Your students showed 15% better retention in Calculus when using
-              visual resource slides. Try adding more diagrams to the next
-              module.
-            </p>
-            <a href="#" class="insight-link">Explore Pedagogy Tips →</a>
-          </div>
-        </aside>
-        </main>
-        </div>
 </template>
 
 <script>
-import TutorCreateLesson from "../tutor/TutorCreateLesson.vue"
-import TutorQuizEditor from "../tutor/TutorQuiz.vue"
-import CourseViewer from "../tutor/CourseViewer.vue"
+import TutorCreateLesson from "./TutorCreateLesson.vue"
+import TutorQuizEditor from "./TutorQuiz.vue"
+import CourseViewer from "./CourseViewer.vue"
+import VerificationRequiredModal from "../VerificationRequiredModal.vue"
+import api from "../../../axios"
+import * as tutorProfileService from "../../../services/tutorprofileservice.js"
+import { getCourses } from "../../../services/courseservice.js"
 
 export default {
-
-name:"EduGrowthLessons",
-
-components:{
- TutorCreateLesson,
- TutorQuizEditor,
- CourseViewer,
-},
-
-
-data(){
-
-return{
-
-showTutorCreateLesson:false,
-showTutorQuiz:false,
-showCourseViewer:false,
-quizTargetLesson: null,
-viewingLesson: null,
-
-editingLesson:null,
-
-showGradeDropdown: false,
-selectedGrade: 'All Grades',
-grades: ['All Grades', 'Basic 1', 'Basic 2', 'Basic 3', 'Basic 4', 'Basic 5', 'Basic 6', 'GSS1', 'GSS2', 'GSS3', 'SS1', 'SS2', 'SS3'],
-
-
-lessons:[
-
-{
-id:1,
-title:"Introduction to Calculus",
-subject:"MATHEMATICS",
-grade:"Basic 1",
-date:"Oct 24",
-students:12,
-status:"PUBLISHED",
-quiz:[
-  { id:1, type:'multiple-choice', points:5, expanded:false,
-    text:"What is a derivative?",
-    options:[
-      { text:'The area under a curve', correct:false },
-      { text:'The rate of change of a function', correct:true },
-      { text:'A type of integral', correct:false },
-    ]
+  name: 'TutorLesson',
+  components: {
+    TutorCreateLesson,
+    TutorQuizEditor,
+    CourseViewer,
+    VerificationRequiredModal,
   },
-  { id:2, type:'true-false', points:5, expanded:false,
-    text:'The derivative of a constant is always zero.',
-    options:[{ text:'True', correct:true },{ text:'False', correct:false }]
+  data() {
+    return {
+      showVerificationModal: false,
+      isLoadingProfile: false,
+      lessons: [],
+      subjects: [],
+      showTutorCreateLesson: false,
+      showTutorQuiz: false,
+      showCourseViewer: false,
+      editingLesson: null,
+      selectedSubject: null,
+      viewingLesson: null,
+      quizTargetLesson: null,
+      stats: {
+        total_lessons_taught: 0,
+        avg_attendance: 0,
+        active_students: 0,
+        content_mastery: 0,
+        lessons_with_quiz: 0,
+      },
+      courseModules: [],
+    }
   },
-]
-},
+  mounted() {
+    this.checkVerificationStatus()
+    this.loadStats()
+    this.loadLessons()
+    this.loadSubjects()
+    
+    // Listen for verification status refresh when returning from settings
+    window.addEventListener('refresh-verification', this.handleVerificationRefresh)
+  },
+  
+  beforeUnmount() {
+    window.removeEventListener('refresh-verification', this.handleVerificationRefresh)
+  },
+  methods: {
+    getQuizArray(lesson) {
+      if (!lesson || !lesson.quiz) return []
+      if (Array.isArray(lesson.quiz)) return lesson.quiz
+      if (lesson.quiz.questions && Array.isArray(lesson.quiz.questions)) return lesson.quiz.questions
+      return []
+    },
+    async checkVerificationStatus() {
+      this.isLoadingProfile = true
+      try {
+        const result = await tutorProfileService.getTutorProfile()
+        console.log('[TutorLesson] FULL Profile result:', JSON.stringify(result, null, 2))
+        
+        if (result.success && result.data) {
+          // The service wraps the backend response, so data structure is:
+          // { user: { is_approved: 1/0, ... }, ... }
+          const userData = result.data.user || result.data
+          const isApproved = userData?.is_approved
+          console.log('[TutorLesson] User data:', JSON.stringify(userData, null, 2))
+          console.log('[TutorLesson] Raw is_approved value:', isApproved)
+          console.log('[TutorLesson] Type of is_approved:', typeof isApproved)
+          
+          // Handle both numeric (1/0) and boolean (true/false) values
+          const isApprovedBoolean = isApproved === 1 || isApproved === true || isApproved === '1'
+          const isUnverified = !isApprovedBoolean
+          this.showVerificationModal = isUnverified
+          
+          console.log('[TutorLesson] isApprovedBoolean:', isApprovedBoolean)
+          console.log('[TutorLesson] isUnverified:', isUnverified)
+          console.log('[TutorLesson] Final showVerificationModal:', this.showVerificationModal)
+        } else {
+          console.warn('[TutorLesson] No profile data received, hiding modal')
+          this.showVerificationModal = false
+        }
+      } catch (error) {
+        console.error('[TutorLesson] Error checking verification:', error)
+        this.showVerificationModal = false
+      } finally {
+        this.isLoadingProfile = false
+      }
+    },
+    
+    handleVerificationRefresh() {
+      console.log('[TutorLesson] Refreshing verification status from event')
+      this.checkVerificationStatus()
+    },
+    goToSettings() {
+      // Emit event to parent to switch to settings tab
+      const event = new CustomEvent('switch-tab', { detail: 'settings' })
+      window.dispatchEvent(event)
+      this.showVerificationModal = false
+    },
+    async loadStats() {
+      try {
+        console.log('[TutorLesson] Loading stats from /tutor/stats...')
+        const response = await api.get('tutor/lessons/stats')
+        
+        console.log('[TutorLesson] Stats response:', response?.data)
+        
+        if (response?.data?.stats) {
+          // Map the API response directly to our stats object
+          this.stats = {
+            total_lessons_taught: response.data.stats.total_lessons_taught || 0,
+            avg_attendance: response.data.stats.avg_attendance || 0,
+            active_students: response.data.stats.active_students || 0,
+            content_mastery: response.data.stats.content_mastery || 0,
+            lessons_with_quiz: response.data.stats.lessons_with_quiz || 0,
+          }
+          
+          console.log('[TutorLesson] ✓ Stats loaded:', this.stats)
+        }
+        
+        // Also load course modules if available
+        if (response?.data?.course_modules && Array.isArray(response.data.course_modules)) {
+          this.courseModules = response.data.course_modules
+          console.log('[TutorLesson] ✓ Course modules loaded:', this.courseModules.length)
+        }
+      } catch (error) {
+        console.error('[TutorLesson] Error loading stats:', {
+          status: error?.response?.status,
+          data: error?.response?.data,
+          message: error?.message
+        })
+      }
+    },
+    async loadLessons() {
+      try {
+        console.log('[TutorLesson] Loading lessons from /tutor/lessons...')
+        const response = await api.get('/tutor/lessons')
+        
+        console.log('[TutorLesson] Full response:', response?.data)
+        
+        let loadedLessons = []
+        if (response?.data?.data && Array.isArray(response.data.data)) {
+          loadedLessons = response.data.data
+        } else if (response?.data?.lessons && Array.isArray(response.data.lessons)) {
+          loadedLessons = response.data.lessons
+        } else if (Array.isArray(response?.data)) {
+          loadedLessons = response.data
+        }
+        
+        // Transform lessons to include required display fields
+        this.lessons = loadedLessons.map(lesson => {
+          const quiz = lesson.quiz || []
+          const questions = Array.isArray(lesson.questions)
+            ? lesson.questions
+            : (lesson.quiz && Array.isArray(lesson.quiz.questions) ? lesson.quiz.questions : [])
 
-
-{
-id:2,
-title:"Quantum Mechanics 101",
-subject:"PHYSICS",
-grade:"SS2",
-date:"Oct 28",
-students:8,
-status:"SCHEDULED",
-quiz:[]
+          return {
+            ...lesson,
+            date: lesson.date || lesson.created_at ? new Date(lesson.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Today',
+            students: lesson.students || lesson.student_count || 0,
+            quiz: questions.length ? questions : quiz,
+            average_grade: lesson.grade || lesson.average_grade || 'N/A'
+          }
+        })
+        
+        console.log('[TutorLesson] ✓ Lessons loaded from DB:', this.lessons.length)
+        
+        // FOR LESSONS WITH has_quiz=true BUT NO quiz DATA: Fetch quiz separately
+        const lessonsNeedingQuizData = this.lessons.filter(l => l.has_quiz && (!l.quiz || l.quiz.length === 0))
+        if (lessonsNeedingQuizData.length > 0) {
+          console.log('[TutorLesson] Found', lessonsNeedingQuizData.length, 'lessons with has_quiz=true but no quiz data. Fetching quiz data separately...')
+          
+          // Import quiz service
+          const { loadQuizByLesson } = await import('../../../services/quizservice.js')
+          
+          // Fetch quiz for each lesson that needs it
+          for (const lesson of lessonsNeedingQuizData) {
+            try {
+              const quizResult = await loadQuizByLesson(lesson.id)
+              if (quizResult.success && quizResult.data) {
+                // Update lesson with quiz data
+                const lessonIndex = this.lessons.findIndex(l => l.id === lesson.id)
+                if (lessonIndex !== -1) {
+                  this.lessons[lessonIndex].quiz = quizResult.data.questions || []
+                  console.log('[TutorLesson] ✓ Loaded quiz data for lesson', lesson.id)
+                }
+              }
+            } catch (error) {
+              console.warn('[TutorLesson] Failed to load quiz for lesson', lesson.id, ':', error?.message)
+            }
+          }
+        }
+      } catch (error) {
+        console.error('[TutorLesson] Error loading from /tutor/lessons:', {
+          status: error?.response?.status,
+          data: error?.response?.data,
+          message: error?.message
+        })
+        this.lessons = []
+      }
+    },
+    async loadSubjects() {
+      try {
+        console.log('[TutorLesson] Loading courses...')
+        const result = await getCourses()
+        
+        if (result.success) {
+          this.subjects = result.data
+          console.log('[TutorLesson] ✓ Courses loaded:', this.subjects.length, 'from', result.endpoint,800)
+        } else {
+          console.error('[TutorLesson] Error loading courses:', result.error)
+          this.subjects = []
+        }
+      } catch (error) {
+        console.error('[TutorLesson] Fatal error loading subjects:', error)
+        this.subjects = []
+      }
+    },
+    openCreateLesson() {
+      this.$router.push({ name: 'CreateLesson' })
+    },
+    editLesson(lesson) {
+      this.$router.push({ name: 'CreateLesson', query: { lessonId: lesson.id } })
+    },
+    async addLesson(lesson) {
+      // Refresh lessons from backend instead of manually adding
+      // This prevents duplicates and ensures consistency
+      console.log('[TutorLesson] Lesson created, refreshing lessons list from backend')
+      await this.loadLessons()
+    },
+    async updateLesson(lesson) {
+      // Refresh lessons from backend instead of manually updating
+      // This ensures the updated data is properly reflected
+      console.log('[TutorLesson] Lesson updated, refreshing lessons list from backend')
+      await this.loadLessons()
+    },
+    async deleteLesson(lessonId) {
+      if (confirm('Delete this lesson? This action cannot be undone.')) {
+        try {
+          await api.delete(`/tutor/lessons/${lessonId}`)
+          this.lessons = this.lessons.filter(l => l.id !== lessonId)
+          console.log(`[TutorLesson] ✓ Lesson ${lessonId} deleted successfully`)
+        } catch (error) {
+          console.error('[TutorLesson] Error deleting lesson:', error)
+          alert(`Error deleting lesson: ${error?.response?.data?.message || error?.message}`)
+        }
+      }
+    },
+    openCourse(lesson) {
+      this.viewingLesson = lesson
+      this.showCourseViewer = true
+    },
+    onCourseCompleted(lesson) {
+      console.log('Course completed:', lesson.title)
+    },
+    editQuiz(lesson) {
+      this.quizTargetLesson = lesson
+      this.showTutorQuiz = true
+    },
+    async saveQuiz(quizData) {
+      // Quiz is already saved to DB by TutorQuizEditor
+      // Now refresh lessons to get the updated quiz data
+      console.log('[TutorLesson] Quiz saved, refreshing lessons list from backend')
+      await this.loadLessons()
+    },
+    getSampleLessons() {
+      return [
+        {
+          id: 1,
+          title: 'Introduction to Calculus',
+          subject: 'Mathematics',
+          status: 'PUBLISHED',
+          date: 'Today',
+          students: 24,
+          quiz: [
+            { id: 1, text: 'What is a derivative?', type: 'short-answer' },
+            { id: 2, text: 'Define limits', type: 'short-answer' },
+          ],
+        },
+        {
+          id: 2,
+          title: 'Quantum Mechanics 101',
+          subject: 'Physics',
+          status: 'DRAFT',
+          date: 'Oct 28',
+          students: 18,
+          quiz: [],
+        },
+      ]
+    },
+  },
 }
-
-]
-
-}
-
-},
-
-
-methods:{
-
-toggleGradeDropdown(){
-  this.showGradeDropdown = !this.showGradeDropdown
-},
-
-selectGrade(grade){
-  this.selectedGrade = grade
-  this.showGradeDropdown = false
-},
-
-addLesson(newLesson){
-  this.lessons.push({ id:Date.now(), quiz:[], ...newLesson })
-  this.showTutorCreateLesson=false
-},
-
-openCreateLesson(){
-  this.editingLesson=null
-  this.showTutorCreateLesson=true
-},
-
-editLesson(lesson){
-  this.editingLesson = {...lesson}
-  this.showTutorCreateLesson = true
-},
-
-updateLesson(updated){
-  const index = this.lessons.findIndex(item => item.id === updated.id)
-  if(index !== -1){
-    this.lessons.splice(index, 1, { ...this.lessons[index], ...updated })
-  }
-  this.showTutorCreateLesson=false
-},
-
-openQuizEditor(lesson){
-  this.quizTargetLesson = lesson
-  this.showTutorQuiz = true
-},
-
-saveQuiz({ lessonId, questions }){
-  const lesson = this.lessons.find(l => l.id === lessonId)
-  if(lesson){ lesson.quiz = questions }
-  this.showTutorQuiz = false
-  this.quizTargetLesson = null
-},
-
-openCourse(lesson){
-  this.viewingLesson = lesson
-  this.showCourseViewer = true
-},
-
-onCourseCompleted(lessonId){
-  const lesson = this.lessons.find(l => l.id === lessonId)
-  if(lesson){ lesson.status = 'COMPLETED' }
-  this.showCourseViewer = false
-  this.viewingLesson = null
-},
-
-}
-}
-
 </script>
 
-<style src="./TutorLesson.css" scoped></style>
+<style scoped>
+.lesson-page {
+  padding: 32px 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
 
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+.page-header > div:first-child {
+  flex: 1;
+}
+
+.page-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: #1a1d23;
+  margin: 0 0 8px 0;
+}
+
+.page-subtitle {
+  font-size: 14px;
+  color: #6b7280;
+  margin: 0;
+}
+
+.page-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.btn-filter, .primary-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-filter:hover {
+  border-color: #d1d5db;
+  background: #f9fafb;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  border: none;
+  font-weight: 600;
+}
+
+.primary-btn:hover {
+  opacity: 0.9;
+}
+
+.btn-filter svg, .primary-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Stats Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.stat-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.stat-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1d23;
+}
+
+.stat-badge {
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: 8px;
+}
+
+.stat-badge.green {
+  color: #16a34a;
+}
+
+.stat-sub {
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 4px;
+  background: #e5e7eb;
+  border-radius: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+/* Section Header */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  gap: 16px;
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1d23;
+  margin: 0;
+}
+
+.view-toggle {
+  display: flex;
+  gap: 4px;
+  background: #f3f4f6;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.toggle-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.toggle-btn.active {
+  background: #fff;
+  color: #667eea;
+}
+
+.toggle-btn:hover {
+  color: #374151;
+}
+
+.toggle-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Modules Grid */
+.modules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.module-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.3s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.module-card:hover {
+  border-color: #d1d5db;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.module-thumb {
+  width: 100%;
+  height: 120px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.module-thumb.blue {
+  background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+}
+
+.module-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #1a1d23;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.module-badge.draft {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.module-badge.published {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.thumb-play-icon {
+  width: 48px;
+  height: 48px;
+  color: #fff;
+  opacity: 0.8;
+  transition: all 0.2s;
+}
+
+.module-card:hover .thumb-play-icon {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.module-body {
+  padding: 16px;
+}
+
+.module-subject {
+  display: inline-block;
+  padding: 4px 8px;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.module-subject.mathematics {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.module-subject.physics {
+  background: #fce7f3;
+  color: #831843;
+}
+
+.module-subject.history {
+  background: #fed7aa;
+  color: #92400e;
+}
+
+.module-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1d23;
+  margin: 0 0 8px 0;
+  line-height: 1.4;
+}
+
+.module-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.quiz-indicator {
+  font-size: 12px;
+  color: #667eea;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.module-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.btn-icon, .btn-sm {
+  padding: 6px 8px;
+  border: none;
+  border-radius: 4px;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+
+.btn-icon {
+  width: 32px;
+  padding: 6px;
+}
+
+.btn-icon:hover {
+  background: #e5e7eb;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12px;
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.btn-sm:hover {
+  background: #d1d5db;
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 60px 24px;
+  color: #6b7280;
+}
+
+.empty-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+
+.empty-state h3 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1d23;
+  margin: 0 0 8px 0;
+}
+
+.empty-state p {
+  font-size: 14px;
+  margin: 0 0 24px 0;
+}
+
+.btn-primary {
+  padding: 12px 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .lesson-page {
+    padding: 16px 12px;
+  }
+
+  .page-header {
+    flex-direction: column;
+  }
+
+  .page-title {
+    font-size: 24px;
+  }
+
+  .modules-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

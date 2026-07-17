@@ -1,87 +1,26 @@
 <template>
   <div class="student-dashboard">
-    <aside class="student-sidebar" :class="{ 'student-sidebar-open': sidebarOpen }">
-      <div class="student-brand">
-        <h1>EduGrowth</h1>
-        <p>Learning Portal</p>
-      </div>
-
-      <nav class="student-nav" aria-label="Student navigation">
-        <router-link class="student-nav-item student-nav-active" to="/student">
-          <span class="student-nav-icon">▦</span>
-          Dashboard
-        </router-link>
-        <router-link class="student-nav-item" to="/student/subjects">
-          <span class="student-nav-icon">▤</span>
-          Subjects
-        </router-link>
-        <router-link class="student-nav-item" to="/student/discussions">
-          <span class="student-nav-icon">▱</span>
-          Discussions
-        </router-link>
-        <router-link class="student-nav-item" to="/student/profile">
-          <span class="student-nav-icon">♙</span>
-          Profile
-        </router-link>
-      </nav>
-
-      <div class="student-sidebar-footer">
-        <a class="student-nav-item" href="/login">
-          <span class="student-nav-icon">↪</span>
-          Logout
-        </a>
-      </div>
-    </aside>
-
-    <div
-      v-if="sidebarOpen"
-      class="student-sidebar-backdrop"
-      @click="sidebarOpen = false"
-    ></div>
+    <!-- Reusable Sidebar Component -->
+    <StudentSidebar 
+      :isOpen="sidebarOpen" 
+      @toggle-menu="sidebarOpen = !sidebarOpen"
+      @close-menu="sidebarOpen = false"
+    />
 
     <main class="student-main">
-      <header class="student-header">
-        <div class="student-title-row">
-          <button
-            class="student-menu-btn"
-            type="button"
-            aria-label="Open student navigation"
-            @click="sidebarOpen = true"
-          >
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
-          <div>
-            <h2>Dashboard</h2>
-            <p>Track your progress and upcoming tasks.</p>
-          </div>
-        </div>
-
-        <div class="student-profile">
-          <button class="student-bell" type="button" aria-label="Notifications">
-            ♟
-            <span></span>
-          </button>
-          <div class="student-profile-text">
-            <strong>Alex oohnson</strong>
-            <span>Grade 11 Student</span>
-          </div>
-          <img src="https://i.pravatar.cc/80?img=12" alt="Alex profile" />
-        </div>
-      </header>
+      <StudentTopbar />
 
       <section class="student-welcome">
         <div>
-          <h2>Welcome back, Alex!</h2>
+          <h2>Welcome back, {{ studentName }}!</h2>
           <p>
             "Education is the most powerful weapon which you can use to change
             the world."
           </p>
 
           <div class="student-badges">
-            <span>✓ 3 lessons completed this week</span>
-            <span>↗ 85% average quiz score</span>
+            <span>✓ {{ subjects.length }} courses enrolled</span>
+            <span>↗ {{ averageQuizScore }}% average quiz score</span>
           </div>
         </div>
         <div class="student-cap" aria-hidden="true">▱</div>
@@ -96,7 +35,7 @@
 
           <div class="student-subject-list">
             <article
-              v-for="subject in subjects"
+              v-for="subject in displaySubjects"
               :key="subject.name"
               class="student-subject-card"
             >
@@ -130,7 +69,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="score in scores" :key="score.subject">
+              <tr v-for="score in displayScores" :key="score.subject">
                 <td>{{ score.subject }}</td>
                 <td>
                   <span :class="['student-score-pill', score.tone]">
@@ -152,11 +91,11 @@
             <router-link to="/student/subjects">View All</router-link>
           </div>
           <article
-            v-for="lesson in lessons"
+            v-for="lesson in displayLessons"
             :key="lesson.title"
             class="student-lesson-card"
             style="cursor:pointer"
-            @click="$router.push('/student/subjects')"
+            @click="viewLessonModal = lesson"
           >
             <span class="student-play-icon">{{ lesson.icon }}</span>
             <div>
@@ -175,7 +114,7 @@
             <router-link to="/student/discussions">View All</router-link>
           </div>
           <article
-            v-for="discussion in discussions"
+            v-for="discussion in displayDiscussions"
             :key="discussion.author"
             class="student-discussion-card"
             style="cursor:pointer"
@@ -280,54 +219,221 @@
 
     </div>
   </div>
+
+  <!-- Lesson Viewer Modal -->
+  <CourseViewer
+    v-if="viewLessonModal"
+    :lesson="viewLessonModal"
+    @close="viewLessonModal = null"
+  />
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import StudentSidebar from './student/StudentSidebar.vue'
+import StudentTopbar from './student/StudentTopbar.vue'
+import CourseViewer from './tutor/CourseViewer.vue'
+import { getStudentDashboard } from '../../services/studentdashboardservice.js'
 import './Student.css'
 
 const router      = useRouter()
 const sidebarOpen = ref(false)
 const showScoreReport = ref(false)
+const viewLessonModal = ref(null)
+const loading = ref(true)
+const error = ref(null)
 
-const subjects = [
+// Data from database
+const subjects = ref([])
+const scores = ref([])
+const allScores = ref([])
+const lessons = ref([])
+const discussions = ref([])
+const studentName = ref('Student')
+const lessonsCompletedThisWeek = ref(0)
+const averageQuizScore = ref(0)
+
+// Load dashboard data from API
+const loadDashboardData = async () => {
+  try {
+    loading.value = true
+    error.value = null
+    
+    console.log('[StudentDashboard] Attempting to load dashboard data...')
+    
+    const result = await getStudentDashboard()
+    
+    console.log('[StudentDashboard] API Result:', result)
+    console.log('[StudentDashboard] Result Data:', result.data)
+    
+    if (result.success && result.data && Object.keys(result.data).length > 0) {
+      const data = result.data
+      
+      console.log('[StudentDashboard] Mapping enrolled_courses:', data.enrolled_courses?.length)
+      console.log('[StudentDashboard] Mapping recent_quiz_scores:', data.recent_quiz_scores?.length)
+      console.log('[StudentDashboard] Mapping recent_lessons:', data.recent_lessons?.length)
+      console.log('[StudentDashboard] Mapping active_discussions:', data.active_discussions?.length)
+      
+      // Map enrolled courses to subjects format
+      subjects.value = (data.enrolled_courses || []).map(course => ({
+        id: course.id,
+        name: course.title,
+        description: `${course.type} • Tutor: ${course.tutor}`,
+        progress: course.progress,
+        icon: getCourseIcon(course.title),
+        color: getCourseColor(course.id),
+        tutor: course.tutor,
+        price: course.price,
+        enrolledAt: course.enrolled_at,
+      }))
+      
+      console.log('[StudentDashboard] Mapped subjects:', subjects.value)
+      
+      // Get student name from localStorage
+      const storedUser = localStorage.getItem('user')
+      if (storedUser) {
+        try {
+          const user = JSON.parse(storedUser)
+          studentName.value = user.name || 'Student'
+        } catch (e) {
+          studentName.value = 'Student'
+        }
+      }
+      
+      // Map stats from summary
+      if (data.summary) {
+        lessonsCompletedThisWeek.value = data.enrolled_courses?.length || 0
+        averageQuizScore.value = data.recent_quiz_scores?.length > 0 
+          ? Math.round(
+              data.recent_quiz_scores.reduce((sum, q) => {
+                const score = parseInt(q.score.split('/')[0]) || 0
+                return sum + score
+              }, 0) / data.recent_quiz_scores.length
+            )
+          : 0
+      }
+      
+      // Set recent quiz scores
+      scores.value = (data.recent_quiz_scores || []).map(quiz => ({
+        subject: quiz.subject,
+        score: quiz.score,
+        date: quiz.date,
+        tone: parseInt(quiz.score.split('/')[0]) >= 85 ? 'excellent' : 'average',
+        title: quiz.quiz_title,
+      }))
+      
+      console.log('[StudentDashboard] Mapped scores:', scores.value)
+      
+      // Build full quiz history for report modal
+      allScores.value = (data.recent_quiz_scores || []).map(quiz => {
+        const scoreNum = parseInt(quiz.score.split('/')[0]) || 0
+        return {
+          subject: quiz.subject,
+          quizTitle: quiz.quiz_title || `${quiz.subject} Quiz`,
+          score: quiz.score,
+          pct: scoreNum,
+          passed: scoreNum >= 70,
+          tone: scoreNum >= 85 ? 'excellent' : 'average',
+          dotClass: `dot-${quiz.subject.toLowerCase().replace(/\s+/g, '-')}`,
+          date: quiz.date,
+        }
+      })
+      
+      // Map recent lessons
+      lessons.value = (data.recent_lessons || []).map(lesson => ({
+        id: lesson.id,
+        title: lesson.title,
+        meta: `${lesson.course} • ${lesson.date}`,
+        status: lesson.status,
+        statusClass: lesson.status === 'COMPLETED' ? 'complete' : 'progress',
+        icon: lesson.status === 'COMPLETED' ? '✓' : '▷',
+        type: lesson.type,
+      }))
+      
+      console.log('[StudentDashboard] Mapped lessons:', lessons.value)
+      
+      // Map active discussions
+      discussions.value = (data.active_discussions || []).map((discussion, index) => ({
+        thread_id: discussion.thread_id,
+        author: discussion.asked_by,
+        subject: discussion.subject,
+        time: discussion.time,
+        replies: discussion.replies_count,
+        avatar: `https://i.pravatar.cc/80?img=${(index % 70) + 1}`,
+        text: discussion.preview || discussion.question,
+        question: discussion.question,
+      }))
+      
+      console.log('[StudentDashboard] Mapped discussions:', discussions.value)
+      console.log('[StudentDashboard] ✅ All data loaded successfully!')
+    } else {
+      error.value = result.message || 'Failed to load dashboard data'
+      console.error('[Dashboard] ❌ Error:', result)
+      console.log('[Dashboard] Showing fallback data')
+    }
+  } catch (err) {
+    error.value = err.message || 'An error occurred while loading dashboard'
+    console.error('[Dashboard] ❌ Unexpected error:', err)
+  } finally {
+    loading.value = false
+  }
+}
+
+// Helper function to get course icon based on title
+const getCourseIcon = (title) => {
+  const icons = {
+    'mathematics': 'Σ',
+    'calculus': 'Σ',
+    'science': '♜',
+    'physics': 'F',
+    'chemistry': '⚗',
+    'biology': '🧬',
+    'english': '▤',
+    'history': '🏛',
+    'literature': '📖',
+  }
+  
+  const lowerTitle = title.toLowerCase()
+  for (const [key, icon] of Object.entries(icons)) {
+    if (lowerTitle.includes(key)) {
+      return icon
+    }
+  }
+  return '📚'
+}
+
+// Helper function to get course color based on ID
+const getCourseColor = (courseId) => {
+  const colors = ['student-blue', 'student-green', 'student-gold']
+  return colors[(courseId - 1) % colors.length] || 'student-blue'
+}
+
+// Load data on component mount
+onMounted(() => {
+  loadDashboardData()
+})
+
+// Fallback data in case API fails
+const fallbackSubjects = [
   { name: 'Mathematics', description: 'Advanced Calculus & Linear Algebra',    progress: 72, icon: 'Σ', color: 'student-blue'  },
   { name: 'Science',     description: 'Organic Chemistry & Molecular Bio',     progress: 45, icon: '♜', color: 'student-green' },
   { name: 'English',     description: 'Contemporary Literature & Poetry',      progress: 90, icon: '▤', color: 'student-gold'  },
 ]
 
-const scores = [
+const fallbackScores = [
   { subject: 'Mathematics', score: '92/100', date: 'Oct 24', tone: 'excellent' },
   { subject: 'Science',     score: '88/100', date: 'Oct 22', tone: 'excellent' },
   { subject: 'History',     score: '75/100', date: 'Oct 20', tone: 'average'   },
 ]
 
-// Full quiz history for the report modal
-const allScores = [
-  { subject: 'Mathematics', quizTitle: 'Derivatives & Chain Rule',        score: '92/100', pct: 92, passed: true,  tone: 'excellent', dotClass: 'dot-blue',   date: 'Oct 24' },
-  { subject: 'Science',     quizTitle: 'Cell Structure & Organelles',     score: '88/100', pct: 88, passed: true,  tone: 'excellent', dotClass: 'dot-green',  date: 'Oct 22' },
-  { subject: 'History',     quizTitle: 'The Industrial Revolution',        score: '75/100', pct: 75, passed: true,  tone: 'average',   dotClass: 'dot-amber',  date: 'Oct 20' },
-  { subject: 'Mathematics', quizTitle: 'Limits & Continuity',              score: '96/100', pct: 96, passed: true,  tone: 'excellent', dotClass: 'dot-blue',   date: 'Oct 15' },
-  { subject: 'English',     quizTitle: 'Shakespearean Analysis',           score: '84/100', pct: 84, passed: true,  tone: 'excellent', dotClass: 'dot-gold',   date: 'Oct 12' },
-  { subject: 'Science',     quizTitle: "Newton's Laws of Motion",          score: '61/100', pct: 61, passed: false, tone: 'average',   dotClass: 'dot-green',  date: 'Oct 08' },
-  { subject: 'History',     quizTitle: 'World War II: Key Events',         score: '55/100', pct: 55, passed: false, tone: 'low',       dotClass: 'dot-amber',  date: 'Oct 05' },
-  { subject: 'Mathematics', quizTitle: 'Integration Techniques',           score: '89/100', pct: 89, passed: true,  tone: 'excellent', dotClass: 'dot-blue',   date: 'Sep 30' },
-  { subject: 'English',     quizTitle: 'Modernist Poetry Interpretation',  score: '78/100', pct: 78, passed: true,  tone: 'average',   dotClass: 'dot-gold',   date: 'Sep 26' },
-]
-
-const averageScore = computed(() => {
-  if (!allScores.length) return 0
-  return Math.round(allScores.reduce((sum, s) => sum + s.pct, 0) / allScores.length)
-})
-
-const lessons = [
+const fallbackLessons = [
   { title: 'Derivatives & Integrals',    meta: 'Mathematics • Oct 25, 2023', status: 'IN PROGRESS', statusClass: 'progress', icon: '▷' },
   { title: 'Cell Structure Deep-Dive',   meta: 'Science • Oct 24, 2023',     status: 'COMPLETED',   statusClass: 'complete', icon: '✓' },
   { title: 'Modernist Poetry Analysis',  meta: 'English • Oct 23, 2023',     status: 'IN PROGRESS', statusClass: 'progress', icon: '▷' },
 ]
 
-const discussions = [
+const fallbackDiscussions = [
   {
     author: 'Dr. Sarah Miller', subject: 'Mathematics', time: '2h ago', replies: 14,
     avatar: 'https://i.pravatar.cc/80?img=47',
@@ -339,4 +445,15 @@ const discussions = [
     text: 'Found an amazing simulator for molecular bonding! Check it out guys...',
   },
 ]
+
+// Use loaded data, fallback to defaults if empty
+const displaySubjects = computed(() => subjects.value.length > 0 ? subjects.value : fallbackSubjects)
+const displayScores = computed(() => scores.value.length > 0 ? scores.value : fallbackScores)
+const displayLessons = computed(() => lessons.value.length > 0 ? lessons.value : fallbackLessons)
+const displayDiscussions = computed(() => discussions.value.length > 0 ? discussions.value : fallbackDiscussions)
+
+const averageScore = computed(() => {
+  if (!allScores.value.length) return averageQuizScore.value
+  return Math.round(allScores.value.reduce((sum, s) => sum + (s.pct || 0), 0) / allScores.value.length)
+})
 </script>

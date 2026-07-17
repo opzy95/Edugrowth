@@ -15,3 +15,7 @@ export const logout = () => {
 export const getUser = () => {
     return api.get("/user");
 };
+
+export const changePassword = (data) => {
+    return api.post("/change-password", data);
+};

@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { login, register, getUser } from "../services/authService";
+import { persistAuthToken, clearStoredAuth } from "../axios";
 
 export const useAuthStore = defineStore("auth", {
 
@@ -15,12 +16,8 @@ export const useAuthStore = defineStore("auth", {
             const response = await register(data);
 
             this.user = response.data.user;
-            this.token = response.data.token;
-
-            localStorage.setItem(
-                "token",
-                response.data.token
-            );
+            const token = persistAuthToken(response.data);
+            this.token = token;
         },
 
         async loginUser(data) {
@@ -28,12 +25,8 @@ export const useAuthStore = defineStore("auth", {
             const response = await login(data);
 
             this.user = response.data.user;
-            this.token = response.data.token;
-
-            localStorage.setItem(
-                "token",
-                response.data.token
-            );
+            const token = persistAuthToken(response.data);
+            this.token = token;
         },
 
         async fetchUser() {
@@ -49,7 +42,7 @@ export const useAuthStore = defineStore("auth", {
                 this.user = null;
                 this.token = null;
 
-                localStorage.removeItem("token");
+                clearStoredAuth();
             }
         },
 
@@ -58,7 +51,7 @@ export const useAuthStore = defineStore("auth", {
             this.user = null;
             this.token = null;
 
-            localStorage.removeItem("token");
+            clearStoredAuth();
         }
     }
 });

@@ -39,6 +39,35 @@
             </select>
           </div>
 
+          <!-- DEBUG: Show role value -->
+          <div style="padding: 10px; background: #f0f0f0; margin-bottom: 10px; font-size: 12px;">
+            DEBUG - role value: "{{ role }}" | typeof: {{ typeof role }} | condition: {{ role === 'student' || role === 'tutor' }}
+          </div>
+
+          <div v-if="role === 'student' || role === 'tutor'" class="form-group">
+            <label>Section Level</label>
+            <div class="section-options">
+              <label class="radio-option">
+                <input
+                  type="radio"
+                  v-model="section"
+                  value="basic"
+                  required
+                />
+                <span class="radio-label">🎓 Basic</span>
+              </label>
+              <label class="radio-option">
+                <input
+                  type="radio"
+                  v-model="section"
+                  value="secondary"
+                  required
+                />
+                <span class="radio-label">📚 Secondary</span>
+              </label>
+            </div>
+          </div>
+
           <div class="form-group">
             <label>Password</label>
             <input
@@ -81,11 +110,13 @@ import './auth.css'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { register as registerUser } from '../../services/authservice'
+import { persistAuthToken } from '../../axios'
 
 const router = useRouter()
 const name = ref('')
 const email = ref('')
 const role = ref('')
+const section = ref('')
 const password = ref('')
 const confirmPassword = ref('')
 const isSubmitting = ref(false)
@@ -96,7 +127,7 @@ const register = async () => {
   errorMessage.value = ''
   successMessage.value = ''
 
-  if (!name.value.trim() || !email.value.trim() || !role.value || !password.value || !confirmPassword.value) {
+  if (!name.value.trim() || !email.value.trim() || !role.value || !section.value || !password.value || !confirmPassword.value) {
     errorMessage.value = 'Please fill in all fields.'
     return
   }
@@ -113,15 +144,14 @@ const register = async () => {
       name: name.value.trim(),
       email: email.value.trim(),
       role: role.value,
+      education_level: section.value,
       password: password.value,
       password_confirmation: confirmPassword.value,
     }
 
     const response = await registerUser(payload)
 
-    if (response?.data?.token) {
-      localStorage.setItem('token', response.data.token)
-    }
+    persistAuthToken(response?.data)
 
     successMessage.value = response?.data?.message || 'Account created successfully.'
 
@@ -149,5 +179,50 @@ const register = async () => {
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
+}
+
+.section-options {
+  display: flex;
+  gap: 20px;
+  margin-top: 8px;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 10px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  transition: all 0.2s;
+  flex: 1;
+}
+
+.radio-option:hover {
+  border-color: #667eea;
+  background-color: #f9fafb;
+}
+
+.radio-option input[type="radio"] {
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+  accent-color: #667eea;
+}
+
+.radio-option input[type="radio"]:checked + .radio-label {
+  font-weight: 600;
+  color: #667eea;
+}
+
+.radio-option input[type="radio"]:checked {
+  border-color: #667eea;
+}
+
+.radio-label {
+  font-size: 14px;
+  color: #374151;
+  user-select: none;
 }
 </style>

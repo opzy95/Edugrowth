@@ -244,6 +244,8 @@
 </template>
 
 <script>
+import { addMessageToThread, pinMessage, unpinMessage, updateDiscussionThread } from '../../services/discussionservice.js'
+
 export default {
   name: 'DiscussionThread',
   emits: ['close', 'thread-updated'],
@@ -260,20 +262,23 @@ export default {
       replyingTo:  null,
       sortOrder:   'oldest',
       postLikes:   4,
-      comments: [
-        {
-          id: 1, author: 'Dr. Sarah Miller', initials: 'SM', role: 'tutor',
-          text: "Great question! The chain rule states that if you have a composite function f(g(x)), the derivative is f'(g(x)) · g'(x). Think of it as the 'outside' derivative times the 'inside' derivative. Let me know if you'd like a worked example.",
-          time: '10m ago', likes: 6, pinned: true, replies: [],
-        },
-        {
-          id: 2, author: 'Priya Kapoor', initials: 'PK', role: 'student',
-          text: "I had the same issue last week! What helped me was drawing out the function composition first. Once you can see which is f and which is g, the rule clicks.",
-          time: '6m ago', likes: 3, pinned: false, replies: [],
-        },
-      ],
+      isPosting:   false,
+      comments: [],
       _nextId: 10,
     }
+  },
+
+  watch: {
+    thread: {
+      immediate: true,
+      handler(newThread) {
+        // Load messages from thread when it changes
+        if (newThread && newThread.messages) {
+          this.comments = newThread.messages.map(msg => ({ ...msg, expanded: false }))
+          console.log('[DiscussionThread] Loaded', this.comments.length, 'messages')
+        }
+      },
+    },
   },
 
   computed: {
@@ -321,39 +326,63 @@ export default {
   },
 
   methods: {
-    postComment() {
+    async postComment() {
       if (!this.newComment.trim()) return
 
-      const comment = {
-        id:       this._nextId++,
-        author:   this.currentUser.name,
-        initials: this.currentUser.initials,
-        role:     this.isTutor ? 'tutor' : 'student',
-        text:     this.newComment.trim(),
-        time:     'just now',
-        likes:    0,
-        pinned:   false,
-        replies:  [],
-      }
+      this.isPosting = true
+      try {
+        console.log('[DiscussionThread] Posting comment to thread', this.thread.id)
+        
+        // Save to backend
+        const result = await addMessageToThread(
+          this.thread.id,
+          this.newComment.trim(),
+          this.replyingTo?.id || null
+        )
 
-      if (this.replyingTo) {
-        // Nest under parent comment
-        const parent = this.comments.find(c => c.id === this.replyingTo.id)
-        if (parent) {
-          if (!parent.replies) parent.replies = []
-          parent.replies.push({ ...comment })
+        if (result.success) {
+          console.log('[DiscussionThread] ✓ Message saved')
+          
+          const comment = {
+            id:       this._nextId++,
+            author:   this.currentUser.name,
+            initials: this.currentUser.initials,
+            role:     this.isTutor ? 'tutor' : 'student',
+            text:     this.newComment.trim(),
+            time:     'just now',
+            likes:    0,
+            pinned:   false,
+            replies:  [],
+          }
+
+          if (this.replyingTo) {
+            // Nest under parent comment
+            const parent = this.comments.find(c => c.id === this.replyingTo.id)
+            if (parent) {
+              if (!parent.replies) parent.replies = []
+              parent.replies.push({ ...comment })
+            } else {
+              this.comments.push(comment)
+            }
+            this.replyingTo = null
+          } else {
+            this.comments.push(comment)
+          }
+
+          this.newComment = ''
+
+          // Emit updated comment count back to parent
+          this.$emit('thread-updated', { id: this.thread.id, comments: this.allComments.length })
         } else {
-          this.comments.push(comment)
+          console.error('[DiscussionThread] Error posting comment:', result.error)
+          alert(`Error posting message: ${result.error}`)
         }
-        this.replyingTo = null
-      } else {
-        this.comments.push(comment)
+      } catch (error) {
+        console.error('[DiscussionThread] Error posting comment:', error)
+        alert(`Error posting message: ${error?.message || 'Unknown error'}`)
+      } finally {
+        this.isPosting = false
       }
-
-      this.newComment = ''
-
-      // Emit updated comment count back to parent
-      this.$emit('thread-updated', { id: this.thread.id, comments: this.allComments.length })
     },
 
     setReplyTo(comment) {
@@ -364,12 +393,45 @@ export default {
       })
     },
 
-    likeComment(comment) { comment.likes++ },
-    likePost()           { this.postLikes++ },
+    async likeComment(comment) { 
+      comment.likes++
+      // Save like to backend (optional)
+      try {
+        if (comment.id) {
+          await likeMessage(comment.id)
+        }
+      } catch (error) {
+        console.warn('[DiscussionThread] Error saving like:', error)
+      }
+    },
 
-    togglePin(comment)   { comment.pinned = !comment.pinned },
+    likePost() { this.postLikes++ },
 
-    toggleResolve() {
+    async togglePin(comment) {
+      comment.pinned = !comment.pinned
+      
+      // Save pin state to backend
+      try {
+        if (comment.pinned) {
+          const result = await pinMessage(comment.id)
+          if (!result.success) {
+            console.warn('[DiscussionThread] Error pinning message:', result.error)
+            comment.pinned = false
+          }
+        } else {
+          const result = await unpinMessage(comment.id)
+          if (!result.success) {
+            console.warn('[DiscussionThread] Error unpinning message:', result.error)
+            comment.pinned = true
+          }
+        }
+      } catch (error) {
+        console.error('[DiscussionThread] Error toggling pin:', error)
+        comment.pinned = !comment.pinned
+      }
+    },
+
+    async toggleResolve() {
       const updated = { ...this.thread }
       if (updated.badge === '✓ Resolved') {
         updated.badge      = 'New Activity'
@@ -379,7 +441,22 @@ export default {
         updated.badgeClass = 'badge-resolved'
         updated.borderColor = 'border-none'
       }
-      this.$emit('thread-updated', updated)
+      
+      // Save to backend
+      try {
+        console.log('[DiscussionThread] Updating thread status')
+        const result = await updateDiscussionThread(updated.id, updated)
+        if (result.success) {
+          console.log('[DiscussionThread] ✓ Thread status updated')
+          this.$emit('thread-updated', updated)
+        } else {
+          console.error('[DiscussionThread] Error updating thread:', result.error)
+          alert(`Error updating thread: ${result.error}`)
+        }
+      } catch (error) {
+        console.error('[DiscussionThread] Error updating thread:', error)
+        alert(`Error updating thread: ${error?.message || 'Unknown error'}`)
+      }
     },
   },
 }

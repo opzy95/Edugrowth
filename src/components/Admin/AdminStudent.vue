@@ -189,13 +189,17 @@
 </template>
 
 <script>
+import api from '../../axios';
+
 export default {
   name: 'AdminStudent',
   data() {
     return {
       globalSearch: '', filterQuery: '', statusFilter: 'All', gradeFilter: 'All',
-      currentPage: 1, pageSize: 5, lastPage: 2568, totalStudents: 12842, growthRate: '+4.2%',
+      currentPage: 1, pageSize: 5, totalStudents: 0, growthRate: '+4.2%',
       adminUser: { name: 'Director Admin', role: 'PREMIUM PLAN' },
+      loading: false,
+      errorMessage: '',
       navItems: [
         { label: 'Overview', route: '/admin',          active: false, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>' },
         { label: 'Students', route: '/admin/students', active: true,  icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
@@ -203,7 +207,8 @@ export default {
         { label: 'Courses',  route: '/admin/courses',  active: false, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' },
       ],
       gradeOptions: ['Basic 1', 'Basic 2', 'Basic 3', 'Basic 4', 'Basic 5', 'Basic 6', 'GSS1', 'GSS2', 'GSS3', 'SS1', 'SS2', 'SS3'],
-      students: [
+      students: [],
+      initialStudents: [
         { id:1, name:'Adewale Titi',  email:'titi.j@example.edu',    grade:'Basic 4', courses:6, standing:'High',    status:'Active',   initials:'AJ', avatarColor:'#5b6ee8' },
         { id:2, name:'Akin wale',    email:'wale.p@example.edu',    grade:'SS2', courses:4, standing:'High',    status:'Active',   initials:'MP', avatarColor:'#d97706' },
         { id:3, name:'Sodiq salam',     email:'l.salam@example.edu',    grade:'Basic 2',  courses:5, standing:'Average', status:'Inactive', initials:'LC', avatarColor:'#0ea5e9' },
@@ -224,11 +229,78 @@ export default {
     },
     rangeStart()  { return (this.currentPage - 1) * this.pageSize + 1 },
     rangeEnd()    { return Math.min(this.currentPage * this.pageSize, this.totalStudents) },
-    visiblePages(){ return [1, 2, 3] },
+    visiblePages() {
+      const pages = []
+      const last = this.lastPage
+      for (let i = 1; i <= Math.min(3, last); i += 1) {
+        pages.push(i)
+      }
+      return pages
+    },
+    lastPage() {
+      return Math.max(1, Math.ceil(this.totalStudents / this.pageSize))
+    },
   },
   methods: {
     standingKey(s)   { return s.toLowerCase().replace(/\s+/g, '-') },
     navigate(item)   { this.navItems.forEach(n => (n.active = false)); item.active = true; this.$router.push(item.route) },
+    async loadStudents() {
+      this.loading = true;
+      this.errorMessage = '';
+
+      try {
+        const response = await api.get('/admin/students');
+        const payload = response?.data;
+        const students = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : Array.isArray(payload?.students)
+              ? payload.students
+              : [];
+
+        this.students = students.map((item, index) => {
+          const fullName = item.name || `${item.first_name || ''} ${item.last_name || ''}`.trim() || `Student ${index + 1}`;
+          const email = item.email || item.user_email || item.username || '';
+          const grade = item.grade || item.level || 'N/A';
+          const status = item.status || (item.is_active ? 'Active' : 'Inactive') || 'Active';
+          const standing = item.standing || item.academic_standing || 'Average';
+          const courses = Number(item.courses || item.enrolled_courses || item.course_count || 0);
+          const initials = fullName.split(' ').map(part => part[0] || '').slice(0, 2).join('').toUpperCase();
+          const avatarColor = item.avatar_color || item.color || '#4f46e5';
+
+          return {
+            id: item.id || item.student_id || index + 1,
+            name: fullName,
+            email,
+            grade,
+            courses,
+            standing,
+            status,
+            initials,
+            avatarColor,
+          };
+        });
+
+        this.totalStudents = this.students.length;
+      } catch (error) {
+        this.students = this.initialStudents;
+        this.totalStudents = this.initialStudents.length;
+
+        const status = error?.response?.status;
+        const message = error?.response?.data?.message || error?.response?.data?.error;
+
+        if (status === 404) {
+          this.errorMessage = 'Student endpoint not found. Showing local fallback data.';
+        } else if (message) {
+          this.errorMessage = message;
+        } else {
+          this.errorMessage = 'Unable to load students from the backend. Showing fallback data.';
+        }
+      } finally {
+        this.loading = false;
+      }
+    },
     newCourse()      { alert('Opening new course wizard…') },
     logout()         { this.$router.push('/login') },
     exportCSV()      { alert('Exporting student directory as CSV…') },
@@ -240,6 +312,9 @@ export default {
     goToPage(p)      { this.currentPage = p },
     prevPage()       { if (this.currentPage > 1) this.currentPage-- },
     nextPage()       { if (this.currentPage < this.lastPage) this.currentPage++ },
+  },
+  mounted() {
+    this.loadStudents();
   },
 }
 </script>

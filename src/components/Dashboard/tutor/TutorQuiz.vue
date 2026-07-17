@@ -27,13 +27,13 @@
           <button class="qz-btn-draft" @click="saveDraft">
             {{ draftSaved ? '✓ Draft Saved' : 'Save Draft' }}
           </button>
-          <button class="qz-btn-save" @click="saveQuiz">
+          <button class="qz-btn-save" @click="saveQuiz" :disabled="isSaving">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
               <polyline points="17 21 17 13 7 13 7 21"/>
               <polyline points="7 3 7 8 15 8"/>
             </svg>
-            Save Quiz
+            {{ isSaving ? 'Saving...' : 'Save Quiz' }}
           </button>
         </div>
       </div>
@@ -263,6 +263,8 @@
 </template>
 
 <script>
+import { saveOrUpdateQuiz } from '../../../services/quizservice.js'
+
 export default {
   name: 'TutorQuizEditor',
   emits: ['close', 'quiz-saved'],
@@ -288,6 +290,7 @@ export default {
       quizTitle: 'Unit 1: Fundamentals of Algebra',
       draftSaved: true,
       lastSynced: '2 minutes ago',
+      isSaving: false,
       settings: { timeLimit: 30, passingScore: 70, shuffle: false },
       questionTypes: [
         { type: 'multiple-choice', label: 'Multiple Choice' },
@@ -348,14 +351,68 @@ export default {
         options: [{ text: 'Option A', correct: true }, { text: 'Option B', correct: false }],
       })
     },
-    saveDraft() { this.draftSaved = true; this.lastSynced = 'just now' },
-    saveQuiz() {
-      this.saveDraft()
-      this.$emit('quiz-saved', {
-        lessonId: this.lessonId,
-        questions: this.questions.map(q => ({ ...q, expanded: false })),
-      })
-      this.$emit('close')
+    saveDraft() { 
+      this.draftSaved = true
+      this.lastSynced = 'just now' 
+    },
+    async saveQuiz() {
+      // Validate that at least one question exists
+      if (!this.questions || this.questions.length === 0) {
+        alert('Please add at least one question before saving.')
+        return
+      }
+
+      // Validate all questions have required fields
+      for (let i = 0; i < this.questions.length; i++) {
+        const q = this.questions[i]
+        if (!q.text || !q.text.trim()) {
+          alert(`Question ${i + 1}: Please enter question text.`)
+          return
+        }
+
+        if (q.type === 'multiple-choice' || q.type === 'true-false') {
+          if (!q.options || q.options.length === 0) {
+            alert(`Question ${i + 1}: Please add options.`)
+            return
+          }
+
+          const hasCorrect = q.options.some(opt => opt.correct)
+          if (!hasCorrect) {
+            alert(`Question ${i + 1}: Please mark the correct answer.`)
+            return
+          }
+        }
+      }
+
+      this.isSaving = true
+      try {
+        console.log('[TutorQuizEditor] Saving quiz with', this.questions.length, 'questions')
+        
+        const result = await saveOrUpdateQuiz(
+          this.questions,
+          this.settings,
+          this.lessonId
+        )
+
+        if (result.success) {
+          console.log('[TutorQuizEditor] ✓ Quiz saved successfully')
+          this.saveDraft()
+          this.$emit('quiz-saved', {
+            lessonId: this.lessonId,
+            questions: this.questions.map(q => ({ ...q, expanded: false })),
+            settings: this.settings,
+          })
+          this.$emit('close')
+        } else {
+          console.error('[TutorQuizEditor] Quiz save failed:', result.error)
+          alert(`Error saving quiz: ${result.error}`)
+        }
+      } catch (error) {
+        console.error('[TutorQuizEditor] Error saving quiz:', error)
+        alert(`Error saving quiz: ${error?.message || 'Unknown error'}`)
+      } finally {
+        this.isSaving = false
+      }
     },
     editTitle() {
       const t = prompt('Edit quiz title:', this.quizTitle)

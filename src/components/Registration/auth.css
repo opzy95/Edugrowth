@@ -44,6 +44,8 @@ body {
 
 .form-group {
   margin-bottom: 18px;
+  position: relative;
+  overflow: visible;
 }
 
 .form-group label {
@@ -67,6 +69,59 @@ body {
 .form-group input:focus,
 .form-group select:focus {
   border-color: #2563eb;
+}
+
+/* Password wrapper styles */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+  padding: 14px;
+  padding-right: 45px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  outline: none;
+  font-size: 15px;
+  transition: 0.3s;
+  box-sizing: border-box;
+}
+
+.password-input-wrapper input:focus {
+  border-color: #2563eb;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #9CA3AF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  transition: color 0.2s;
+  z-index: 10;
+  line-height: 1;
+  height: auto;
+}
+
+.toggle-password:hover {
+  color: #374151;
+}
+
+.toggle-password svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 
 .btn {
@@ -102,8 +157,131 @@ body {
   text-decoration: underline;
 }
 
+.section-options {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 15px;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  flex: 1;
+  padding: 12px;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.radio-option:hover {
+  border-color: #2563eb;
+  background-color: #f0f7ff;
+}
+
+.radio-option input[type="radio"] {
+  cursor: pointer;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.radio-option input[type="radio"]:checked ~ .radio-label {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.radio-option:has(input[type="radio"]:checked) {
+  border-color: #2563eb;
+  background-color: #f0f7ff;
+}
+
+.radio-label {
+  font-size: 15px;
+  color: #334155;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-error {
+  background-color: #fee2e2;
+  color: #991b1b;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.form-success {
+  background-color: #dcfce7;
+  color: #166534;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.password-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.password-label-row label {
+  margin-bottom: 0;
+}
+
+.password-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  z-index: 1;
+}
+
+.password-input {
+  width: 100%;
+  padding: 14px 40px 14px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.3s;
+  box-sizing: border-box;
+}
+
+.password-input:focus {
+  border-color: #2563eb;
+}
+
+.eye-btn {
+  position: absolute;
+  right: 14px;
+  cursor: pointer;
+  font-size: 18px;
+  user-select: none;
+  transition: opacity 0.2s;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.eye-btn:hover {
+  opacity: 0.7;
+}
+
 @media (max-width: 500px) {
   .auth-card {
     padding: 25px;
+  }
+
+  .section-options {
+    flex-direction: column;
+    gap: 10px;
   }
 }

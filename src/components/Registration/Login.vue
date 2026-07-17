@@ -21,13 +21,27 @@
           </div>
 
           <div class="form-group">
-            <label>Password</label>
-            <input
-              type="password"
-              v-model="password"
-              placeholder="Enter your password"
-              required
-            />
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <label style="margin: 0;">Password</label>
+              <router-link to="/forgot-password" style="color: #2563eb; text-decoration: none; font-size: 12px; font-weight: 500;">Forgot Password?</router-link>
+            </div>
+            <div  style="position: relative; display: flex; align-items: center;">
+              <input
+                :type="showPassword ? 'text' : 'password'"
+                v-model="password"
+                placeholder="Enter your password"
+                required
+                style="width: 100%; padding: 14px 40px 14px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; outline: none; box-sizing: border-box;"
+
+                 <span 
+                @click="togglePassword" 
+                style="position: absolute; right: 12px; cursor: pointer; font-size: 20px; user-select: none; pointer-events: auto;"
+              >
+                {{ showPassword ? '👁️' : '🔒' }}
+              </span>
+              />
+             
+            </div>
           </div>
 
           <button type="submit" class="btn" :disabled="isSubmitting">
@@ -52,13 +66,59 @@ import './auth.css'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { login as loginUser } from '../../services/authservice'
+import { persistAuthToken } from '../../axios'
 
 const router = useRouter()
 const email = ref('')
 const password = ref('')
+const showPassword = ref(false)
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
+
+const normalizeRole = (value) => String(value || '').trim().toLowerCase()
+
+const isTutorApproved = (user, payload = {}) => {
+  const flags = [
+    user?.is_verified,
+    user?.is_approved,
+    user?.approved,
+    user?.verified,
+    payload?.is_verified,
+    payload?.is_approved,
+    payload?.approved,
+    payload?.verified,
+    payload?.user?.is_verified,
+    payload?.user?.is_approved,
+    payload?.user?.approved,
+    payload?.user?.verified,
+  ]
+
+  const isApproved = flags.some((value) => value === true || value === 1)
+
+  const status = normalizeRole(
+    user?.status ||
+      user?.account_status ||
+      user?.verification_status ||
+      payload?.status ||
+      payload?.account_status ||
+      payload?.verification_status ||
+      payload?.user?.status ||
+      payload?.user?.account_status ||
+      payload?.user?.verification_status
+  )
+
+  return isApproved || ['active', 'approved', 'verified', 'accepted'].includes(status)
+}
+
+const roleIsTutor = (user, payload = {}) => {
+  const role = normalizeRole(user?.role || user?.user_type || payload?.role || payload?.user?.role)
+  return role === 'tutor'
+}
+
+const togglePassword = () => {
+  showPassword.value = !showPassword.value
+}
 
 const login = async () => {
   errorMessage.value = ''
@@ -77,18 +137,43 @@ const login = async () => {
       password: password.value,
     })
 
-    if (response?.data?.token) {
-      localStorage.setItem('token', response.data.token)
+    persistAuthToken(response?.data)
+
+    const user = response?.data?.user
+
+    if (user) {
+      localStorage.setItem('user', JSON.stringify(user))
     }
 
-    if (response?.data?.user) {
-      localStorage.setItem('user', JSON.stringify(response.data.user))
+    const role = normalizeRole(user?.role || user?.user_type || response?.data?.role || response?.data?.user?.role)
+    const isVerified = isTutorApproved(user, response?.data)
+    const isAdmin = ['admin', 'administrator', 'superadmin', 'super_admin', 'staff'].includes(role)
+
+    if (role === 'tutor' && !isVerified) {
+      errorMessage.value = '⏳ Please wait for approval from the admin. Your tutor account is under review. You will be notified once approved.'
+      localStorage.removeItem('token')
+      localStorage.removeItem('access_token')
+      localStorage.removeItem('user')
+      isSubmitting.value = false
+      return
     }
 
-    successMessage.value = response?.data?.message || 'Login successful.'
+    if (role === 'tutor') {
+      successMessage.value = '👋 Welcome to EduGrowth'
+    } else if (isAdmin) {
+      successMessage.value = '✓ Login successful'
+    } else {
+      successMessage.value = '✓ Login successful'
+    }
 
     setTimeout(() => {
-      router.push('/student')
+      if (role === 'tutor') {
+        router.push('/tutor')
+      } else if (isAdmin) {
+        router.push('/admin')
+      } else {
+        router.push('/student')
+      }
     }, 800)
   } catch (error) {
     errorMessage.value = error?.response?.data?.message || error?.response?.data?.error || 'Login failed. Please try again.'
@@ -103,13 +188,5 @@ const login = async () => {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-}
-
-.auth-container {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 20px;
 }
 </style>

@@ -39,20 +39,6 @@
                 <h2>Lesson Overview</h2>
                 <p>{{ lesson.description || 'This lesson covers the foundational concepts of ' + lesson.title + '. Work through each section carefully before proceeding to the quiz.' }}</p>
               </div>
-              <div class="cv-content-block">
-                <h2>Key Concepts</h2>
-                <ul>
-                  <li v-for="(point, i) in lesson.keyPoints || defaultKeyPoints" :key="i">{{ point }}</li>
-                </ul>
-              </div>
-              <div class="cv-content-block">
-                <h2>Detailed Explanation</h2>
-                <p>{{ lesson.body || defaultBody }}</p>
-              </div>
-              <div class="cv-content-block">
-                <h2>Summary</h2>
-                <p>{{ lesson.summary || 'Review the key concepts above before taking the quiz. Make sure you understand each point — the quiz will test your comprehension of this material.' }}</p>
-              </div>
               <!-- Scroll sentinel -->
               <div ref="scrollEnd" class="cv-scroll-end"></div>
             </div>
@@ -68,7 +54,7 @@
             <div class="cv-course-info-card">
               <div class="cv-info-icon">❓</div>
               <div class="cv-info-label">Quiz Questions</div>
-              <div class="cv-info-value">{{ lesson.quiz ? lesson.quiz.length : 0 }}</div>
+              <div class="cv-info-value">{{ quizQuestions.length }}</div>
             </div>
             <div class="cv-course-info-card">
               <div class="cv-info-icon">🏆</div>
@@ -269,9 +255,11 @@
 </template>
 
 <script>
+import api from '../../../axios.js'
+
 export default {
   name: 'CourseViewer',
-  emits: ['close', 'course-completed'],
+  emits: ['close', 'course-completed', 'lesson-progress-updated'],
 
   props: {
     lesson: { type: Object, required: true },
@@ -287,6 +275,7 @@ export default {
       submitted: false,
       score: 0,
       correctCount: 0,
+      fetchedQuiz: null,
 
       defaultKeyPoints: [
         'Understand the core definitions and terminology',
@@ -301,7 +290,12 @@ export default {
 
   computed: {
     quizQuestions() {
-      return this.lesson.quiz || []
+      if (Array.isArray(this.fetchedQuiz)) return this.fetchedQuiz
+      if (!this.lesson) return []
+      if (Array.isArray(this.lesson.quiz)) return this.lesson.quiz
+      if (Array.isArray(this.lesson.questions)) return this.lesson.questions
+      if (this.lesson.quiz && Array.isArray(this.lesson.quiz.questions)) return this.lesson.quiz.questions
+      return []
     },
     answeredCount() {
       return Object.keys(this.answers).length + Object.keys(this.shortAnswers).filter(k => this.shortAnswers[k]?.trim()).length
@@ -336,6 +330,9 @@ export default {
   },
 
   methods: {
+    getLessonId() {
+      return this.lesson?.id || this.lesson?.lesson_id || this.lesson?.lessonId || this.lesson?.lessonId || null
+    },
     onScroll() {
       const el = this.$refs.lessonBody
       if (!el) return
@@ -344,11 +341,126 @@ export default {
     },
 
     startQuiz() {
+
+      // Mark lesson as read before starting quiz
+      this.markLessonRead()
+
+      // If no quiz questions are present on the lesson, attempt to fetch from the API
+      const lid = this.getLessonId()
+      if ((!this.lesson || this.quizQuestions.length === 0) && this.lesson && lid) {
+        this.fetchAndAttachQuiz(lid)
+          .then(() => {
+            this.phase = 'quiz'
+            this.currentQ = 0
+            this.answers = {}
+            this.shortAnswers = {}
+            this.submitted = false
+          })
+          .catch(err => {
+            console.warn('[CourseViewer] Could not fetch quiz for lesson:', this.lesson.id, err)
+            // Still switch to quiz phase to show 'No quiz attached' UI
+            this.phase = 'quiz'
+          })
+        return
+      }
+
       this.phase = 'quiz'
       this.currentQ = 0
       this.answers = {}
       this.shortAnswers = {}
       this.submitted = false
+    },
+
+    async fetchAndAttachQuiz(lessonId) {
+      try {
+        console.log('[CourseViewer] Fetching quiz for lesson', lessonId)
+        // Try student endpoint first, then tutor endpoint
+        let res = null
+        try { res = await api.get(`/student/lessons/${lessonId}/quiz`) } catch (e) { res = null }
+        if (!res) {
+          try { res = await api.get(`/tutor/lessons/${lessonId}/quiz`) } catch (e) { res = null }
+        }
+
+        if (!res || !res.data) {
+          throw new Error('No quiz response')
+        }
+
+        const questions = this.normalizeQuizPayload(res.data)
+        if (!questions || questions.length === 0) {
+          console.warn('[CourseViewer] fetched quiz payload had no questions', res.data)
+          throw new Error('No questions in payload')
+        }
+
+        this.fetchedQuiz = questions
+        console.log('[CourseViewer] ✓ Attached', questions.length, 'questions to lesson (local only)')
+        return questions
+      } catch (err) {
+        console.error('[CourseViewer] Error fetching quiz:', err?.response?.data || err?.message || err)
+        throw err
+      }
+    },
+
+    normalizeQuizPayload(payload) {
+      const p = payload?.data || payload || {}
+      let qs = null
+      if (Array.isArray(p.questions)) qs = p.questions
+      else if (Array.isArray(p.data?.questions)) qs = p.data.questions
+      else if (Array.isArray(p.quiz)) qs = p.quiz
+      else if (p.quiz && Array.isArray(p.quiz.questions)) qs = p.quiz.questions
+      else if (Array.isArray(payload?.questions)) qs = payload.questions
+      else qs = []
+
+      // Normalize each question
+      return qs.map(q => {
+        // Handle options: can be array of strings or array of objects
+        let normalizedOptions = []
+        const rawOptions = q.options || q.choices || q.answers || []
+        if (Array.isArray(rawOptions) && rawOptions.length > 0) {
+          normalizedOptions = rawOptions.map(opt => {
+            // If it's a string, convert to object
+            if (typeof opt === 'string') {
+              return {
+                text: opt,
+                correct: opt === q.correct_answer
+              }
+            }
+            // If it's an object, normalize it
+            return {
+              text: opt.text || opt.choice || opt.answer || '',
+              correct: !!opt.correct || !!opt.is_correct || (opt === q.correct_answer)
+            }
+          })
+        }
+
+        return {
+          id: q.id || q.question_id || q._id,
+          text: q.text || q.question_text || q.question || q.title || '',
+          type: q.type || q.question_type || (q.options ? 'multiple-choice' : 'short-answer'),
+          points: q.points || q.weight || q.points_total || 1,
+          options: normalizedOptions,
+        }
+      })
+    },
+
+    markLessonRead() {
+      const lid = this.getLessonId()
+      if (!lid) return
+
+      console.log('[CourseViewer] Calling markLessonRead API for lesson:', lid)
+
+      // Call API to mark lesson as read
+      api.post(`/student/lessons/${lid}/mark-read`)
+        .then(res => {
+          console.log('[CourseViewer] ✓ Lesson marked as read:', res.data)
+          // Emit event to parent to refresh lessons list
+          this.$emit('lesson-progress-updated', {
+            lesson_id: lid,
+            status: 'ongoing'
+          })
+        })
+        .catch(err => {
+          console.error('[CourseViewer] ✗ Error marking lesson as read:', err.response?.data || err.message)
+        })
     },
 
     selectAnswer(optionIndex) {
@@ -373,7 +485,34 @@ export default {
       })
       this.score = pts
       this.correctCount = correct
+      
+      // Mark quiz as completed
+      this.completeQuiz(this.scorePercent)
+      
       setTimeout(() => { this.phase = 'results' }, 1200)
+    },
+
+    completeQuiz(score) {
+      const lid = this.getLessonId()
+      if (!lid) return
+
+      console.log('[CourseViewer] Calling completeQuiz API for lesson:', lid, 'score:', score)
+
+      // Call API to mark quiz as completed
+      api.post(`/student/lessons/${lid}/complete-quiz`, {
+        score: score,
+      })
+        .then(res => {
+          console.log('[CourseViewer] ✓ Quiz completed:', res.data)
+          // Emit event to parent to refresh lessons list
+          this.$emit('lesson-progress-updated', {
+            lesson_id: lid,
+            status: 'finished'
+          })
+        })
+        .catch(err => {
+          console.error('[CourseViewer] ✗ Error completing quiz:', err.response?.data || err.message)
+        })
     },
 
     retakeQuiz() {
