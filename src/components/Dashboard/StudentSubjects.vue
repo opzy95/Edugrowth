@@ -19,9 +19,14 @@
 
         <div class="subjects-title-row">
           <h2>My Subjects</h2>
-          <button type="button" @click="showCatalog = true">
-            <span aria-hidden="true">+</span>Browse New Subjects
-          </button>
+          <div class="subjects-actions">
+            <button type="button" @click="showLiveClassesModal = true">
+              Join Live Class
+            </button>
+            <button type="button" @click="showCatalog = true">
+              <span aria-hidden="true">+</span>Browse New Subjects
+            </button>
+          </div>
         </div>
 
         <div class="subjects-enrolled-header">
@@ -127,6 +132,23 @@
       @lesson-selected="onLessonSelected"
     />
 
+    <div v-if="showLiveClassesModal" class="cat-overlay" @click.self="showLiveClassesModal = false">
+      <div class="cat-modal">
+        <div class="cat-header">
+          <div class="cat-header-left">
+            <h2 class="cat-title">Live Classes</h2>
+            <p class="cat-sub">Join your tutor's live sessions instantly.</p>
+          </div>
+          <button class="cat-close" @click="showLiveClassesModal = false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <StudentLiveClasses />
+      </div>
+    </div>
+
     <!-- Subject Catalog Modal -->
     <div v-if="showCatalog" class="cat-overlay" @click.self="showCatalog = false">
       <div class="cat-modal">
@@ -222,6 +244,7 @@ import StudentTopbar from './student/StudentTopbar.vue'
 import './StudentSubjects.css'
 import CourseViewer from './tutor/CourseViewer.vue'
 import StudentLessonsPicker from './student/StudentLessonsPicker.vue'
+import StudentLiveClasses from './StudentLiveClasses.vue'
 import { getEnrolledSubjects, getAvailableCourses, enrollInCourse, completeCourse } from '../../services/studentsubjectsservice.js'
 
 const sidebarOpen   = ref(false)
@@ -233,6 +256,7 @@ const catalogCategory = ref('All')
 const loading = ref(false)
 const error = ref(null)
 const showLessonsPicker = ref(false)
+const showLiveClassesModal = ref(false)
 const selectedCourseForLessons = ref(null)
 const lessonPickerKey = ref(0)
 

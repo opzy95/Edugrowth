@@ -1,6 +1,21 @@
 <template>
   <!-- Content rendered within TutorLayout (has persistent sidebar and topbar) -->
   <div class="lesson-page">
+    <!-- Notification Toast -->
+    <transition name="toast-fade">
+      <div
+        v-if="notification.show"
+        class="notification-toast"
+        :class="[`notification-${notification.type}`]"
+      >
+        <span v-if="notification.type === 'success'" class="notification-icon">✓</span>
+        <span v-else-if="notification.type === 'error'" class="notification-icon">✕</span>
+        <span v-else class="notification-icon">ℹ</span>
+        <span class="notification-message">{{ notification.message }}</span>
+        <button class="notification-close" @click="notification.show = false">×</button>
+      </div>
+    </transition>
+
     <!-- Verification Required Modal -->
     <VerificationRequiredModal
       v-if="showVerificationModal"
@@ -31,6 +46,9 @@
           </svg>
           Create Lesson
         </button>
+        <button @click="showCreateLiveClassModal = true" class="btn-filter">
+          Create Live Class
+        </button>
       </div>
     </div>
 
@@ -58,6 +76,13 @@
       :initialQuestions="quizTargetLesson ? getQuizArray(quizTargetLesson) : []"
       @close="showTutorQuiz = false"
       @quiz-saved="saveQuiz"
+    />
+
+    <!-- Live Class Modal -->
+    <TutorCreateLiveClass
+      v-if="showCreateLiveClassModal"
+      @close="showCreateLiveClassModal = false"
+      @class-created="onLiveClassCreated"
     />
 
     <!-- Stats Cards -->
@@ -161,6 +186,7 @@
 <script>
 import TutorCreateLesson from "./TutorCreateLesson.vue"
 import TutorQuizEditor from "./TutorQuiz.vue"
+import TutorCreateLiveClass from "./TutorCreateLiveClass.vue"
 import CourseViewer from "./CourseViewer.vue"
 import VerificationRequiredModal from "../VerificationRequiredModal.vue"
 import api from "../../../axios"
@@ -170,6 +196,7 @@ import { getCourses } from "../../../services/courseservice.js"
 export default {
   name: 'TutorLesson',
   components: {
+    TutorCreateLiveClass,
     TutorCreateLesson,
     TutorQuizEditor,
     CourseViewer,
@@ -184,10 +211,17 @@ export default {
       showTutorCreateLesson: false,
       showTutorQuiz: false,
       showCourseViewer: false,
+      showCreateLiveClassModal: false,
       editingLesson: null,
       selectedSubject: null,
       viewingLesson: null,
       quizTargetLesson: null,
+      notification: {
+        show: false,
+        type: 'success', // 'success' | 'error' | 'info'
+        message: '',
+        timeout: null,
+      },
       stats: {
         total_lessons_taught: 0,
         avg_attendance: 0,
@@ -427,6 +461,35 @@ export default {
       // Now refresh lessons to get the updated quiz data
       console.log('[TutorLesson] Quiz saved, refreshing lessons list from backend')
       await this.loadLessons()
+    },
+    onLiveClassCreated(classData) {
+      console.log('[TutorLesson] Live class created:', classData)
+      this.showCreateLiveClassModal = false
+      
+      // Show success notification
+      this.showNotification(
+        `✓ Live class "${classData.title}" created successfully!`,
+        'success'
+      )
+    },
+    showNotification(message, type = 'success', duration = 4000) {
+      // Clear existing timeout if any
+      if (this.notification.timeout) {
+        clearTimeout(this.notification.timeout)
+      }
+      
+      // Show notification
+      this.notification = {
+        show: true,
+        type,
+        message,
+        timeout: null,
+      }
+      
+      // Auto-hide after duration
+      this.notification.timeout = setTimeout(() => {
+        this.notification.show = false
+      }, duration)
     },
     getSampleLessons() {
       return [
@@ -857,6 +920,106 @@ export default {
 
 .btn-primary:hover {
   opacity: 0.9;
+}
+
+/* Notification Toast */
+.notification-toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 2000;
+  max-width: 400px;
+  animation: slideIn 0.3s ease-out;
+}
+
+.notification-success {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+.notification-error {
+  background: #fecaca;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.notification-info {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+.notification-icon {
+  font-size: 18px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.notification-message {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.notification-close {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+  flex-shrink: 0;
+}
+
+.notification-close:hover {
+  opacity: 1;
+}
+
+/* Toast Transition */
+.toast-fade-enter-active,
+.toast-fade-leave-active {
+  transition: all 0.3s ease;
+}
+
+.toast-fade-enter-from {
+  opacity: 0;
+  transform: translateX(30px);
+}
+
+.toast-fade-leave-to {
+  opacity: 0;
+  transform: translateX(30px);
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .notification-toast {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    max-width: none;
+  }
 }
 
 /* Responsive */

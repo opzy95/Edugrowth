@@ -17,7 +17,12 @@
             </div>
             <h2 class="dt-title">{{ thread.title }}</h2>
             <div class="dt-meta-row">
-              <img :src="thread.avatar" :alt="thread.author" class="dt-author-avatar"/>
+              <template v-if="thread.avatar">
+                <img :src="thread.avatar" :alt="thread.author" class="dt-author-avatar"/>
+              </template>
+              <div v-else class="dt-author-avatar dt-avatar-fallback">
+                {{ thread.author ? thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
+              </div>
               <span class="dt-author-name">{{ thread.author }}</span>
               <span class="dt-dot">·</span>
               <span class="dt-time">{{ thread.time }}</span>
@@ -57,7 +62,12 @@
           <!-- Original post -->
           <div class="dt-original-post">
             <div class="dt-op-avatar-col">
-              <img :src="thread.avatar" :alt="thread.author" class="dt-op-avatar"/>
+              <template v-if="thread.avatar && !avatarBroken">
+                <img :src="thread.avatar" :alt="thread.author" class="dt-op-avatar" @error="onAvatarError"/>
+              </template>
+              <div v-else class="dt-op-avatar dt-avatar-fallback">
+                {{ thread.author ? thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
+              </div>
               <div class="dt-op-line"></div>
             </div>
             <div class="dt-op-content">
@@ -66,8 +76,8 @@
                 <span class="dt-op-role-badge">Student</span>
                 <span class="dt-op-time">{{ thread.time }}</span>
               </div>
-              <p class="dt-op-text">{{ thread.preview }}{{ thread.body || " ...and I've tried reviewing the textbook examples but the notation still confuses me. Any clear explanation or worked example would be really helpful!" }}</p>
-              <div class="dt-op-reactions">
+              <p class="dt-op-text">{{ thread.body || thread.preview }}</p>
+              <div class="dt-op-reactions" v-if="postLikes > 0">
                 <button class="dt-reaction-btn" @click="likePost">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/>
@@ -113,7 +123,10 @@
 
                 <div class="dt-comment-inner">
                   <div class="dt-comment-avatar-col">
-                    <div class="dt-comment-avatar" :class="comment.role">
+                    <template v-if="comment.avatar">
+                      <img :src="comment.avatar" :alt="comment.author" class="dt-comment-avatar" @error="comment.avatar = ''" />
+                    </template>
+                    <div v-else class="dt-comment-avatar" :class="comment.role">
                       {{ comment.initials }}
                     </div>
                     <div class="dt-comment-thread-line" v-if="comment.replies && comment.replies.length"></div>
@@ -148,7 +161,10 @@
                     <!-- Nested replies -->
                     <div class="dt-nested-replies" v-if="comment.replies && comment.replies.length">
                       <div v-for="reply in comment.replies" :key="reply.id" class="dt-nested-reply">
-                        <div class="dt-comment-avatar sm" :class="reply.role">{{ reply.initials }}</div>
+                        <template v-if="reply.avatar">
+                          <img :src="reply.avatar" :alt="reply.author" class="dt-comment-avatar sm" @error="reply.avatar = ''" />
+                        </template>
+                        <div v-else class="dt-comment-avatar sm" :class="reply.role">{{ reply.initials }}</div>
                         <div class="dt-nested-reply-content">
                           <div class="dt-comment-name-row">
                             <strong class="dt-comment-name">{{ reply.author }}</strong>
@@ -208,6 +224,12 @@
       <!-- ── REPLY BOX ── -->
       <div class="dt-reply-box">
         <div v-if="replyingTo" class="dt-replying-to">
+          <template v-if="replyingTo.avatar">
+            <img :src="replyingTo.avatar" :alt="replyingTo.author" class="dt-replying-to-avatar" @error="replyingTo.avatar = ''" />
+          </template>
+          <div v-else class="dt-replying-to-avatar dt-avatar-fallback">
+            {{ replyingTo.author ? replyingTo.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
+          </div>
           <span>↩ Replying to <strong>{{ replyingTo.author }}</strong></span>
           <button class="dt-cancel-reply" @click="replyingTo = null">✕</button>
         </div>
@@ -261,9 +283,10 @@ export default {
       newComment:  '',
       replyingTo:  null,
       sortOrder:   'oldest',
-      postLikes:   4,
+      postLikes:   0,
       isPosting:   false,
       comments: [],
+      avatarBroken: false,
       _nextId: 10,
     }
   },
@@ -272,10 +295,15 @@ export default {
     thread: {
       immediate: true,
       handler(newThread) {
+        this.avatarBroken = false
+        this.postLikes = Number(newThread?.likes || newThread?.like_count || 0)
+
         // Load messages from thread when it changes
         if (newThread && newThread.messages) {
           this.comments = newThread.messages.map(msg => ({ ...msg, expanded: false }))
           console.log('[DiscussionThread] Loaded', this.comments.length, 'messages')
+        } else {
+          this.comments = []
         }
       },
     },
@@ -406,6 +434,10 @@ export default {
     },
 
     likePost() { this.postLikes++ },
+
+    onAvatarError() {
+      this.avatarBroken = true
+    },
 
     async togglePin(comment) {
       comment.pinned = !comment.pinned

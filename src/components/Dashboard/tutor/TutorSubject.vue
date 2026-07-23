@@ -220,12 +220,14 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { useRouter } from 'vue-router';
 import TutorCreateSubject from './TutorCreateSubject.vue';
 import VerificationRequiredModal from '../VerificationRequiredModal.vue';
 import api from '../../../axios';
 import * as tutorProfileService from '../../../services/tutorprofileservice.js';
 
 // ============ DATA =============
+const router = useRouter();
 const searchQuery = ref('');
 const openMenuId = ref(null);
 const showCreateCourseModal = ref(false);
@@ -544,7 +546,7 @@ function viewStudents(subject) {
  * Enter classroom for next class
  */
 function enterClassroom() {
-  alert('Entering classroom: ' + nextClass.value.subject);
+  router.push({ name: 'TutorLiveClassRoom', params: { id: 1 } });
 }
 
 // ============ VERIFICATION CHECK =============

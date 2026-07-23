@@ -1,5 +1,78 @@
 import api from '../axios.js';
 
+const resolveCandidateName = (source) => {
+  if (!source) return null;
+  if (typeof source === 'string') return source;
+  return source.name || source.full_name || source.username || source.display_name || source.author || source.asked_by || source.replied_by || source.answer_author || source.created_by || source.user?.name || source.user_name || null;
+};
+
+const resolveEntityName = (entity, fallback = 'Unknown') => {
+  if (!entity) return fallback;
+  if (typeof entity === 'string') return entity;
+
+  const nestedSources = [
+    entity,
+    entity.user,
+    entity.asked_by,
+    entity.replied_by,
+    entity.answer_author,
+    entity.created_by,
+    entity.author,
+  ];
+
+  for (const source of nestedSources) {
+    const resolved = resolveCandidateName(source);
+    if (resolved) return resolved;
+  }
+
+  return fallback;
+};
+
+const resolveEntityAvatar = (entity, fallback = '') => {
+  if (!entity) return fallback;
+  if (typeof entity === 'string') return entity;
+
+  const nestedSources = [
+    entity,
+    entity.user,
+    entity.asked_by,
+    entity.replied_by,
+    entity.answer_author,
+    entity.created_by,
+    entity.author,
+  ];
+
+  for (const source of nestedSources) {
+    if (!source) continue;
+    if (typeof source === 'string') return source;
+    const candidate = source.avatar_url || source.avatar || source.profile_image || source.image_url || source.photo || source.picture || source.asked_avatar || source.author_avatar || source.tutor_avatar || source.user_avatar || source.reply_avatar || source.replied_avatar || source.answer_avatar || source.author_image || source.author_photo;
+    if (candidate) return candidate;
+  }
+
+  return fallback;
+};
+
+const normalizeReply = (reply, idx = 0) => {
+  const author = resolveEntityName(reply, 'Unknown');
+  const avatar = resolveEntityAvatar(reply);
+  const role = reply.replied_role || reply.role || reply.user?.role || reply.answer_role || reply.comment_role || 'student';
+  const text = reply.answer || reply.content || reply.text || reply.comment || '';
+  const timeValue = reply.created_at || reply.created_at_at || reply.timestamp;
+
+  return {
+    id: reply.id || reply.reply_id || reply.comment_id || idx + 1,
+    author,
+    initials: author.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(),
+    role: role === 'tutor' ? 'tutor' : 'student',
+    avatar,
+    text,
+    time: timeValue ? formatTime(timeValue) : 'just now',
+    likes: reply.likes || 0,
+    pinned: Boolean(reply.pinned),
+    replies: [],
+  };
+};
+
 /**
  * Normalizes a single thread object (from nested forum structure)
  * Backend returns: { thread_id, question, asked_by, asked_role, asked_badge, created_at, replies: [] }
@@ -9,23 +82,12 @@ import api from '../axios.js';
 const normalizeThread = (threadData) => {
   if (!threadData) return null;
 
-  // Parse replies/messages from thread
-  const messages = (threadData.replies || []).map((reply, idx) => {
-    const msgText = reply.answer || reply.content || reply.text || '';
-    const author = reply.replied_by || reply.answer_author || 'Unknown';
-    
-    return {
-      id: reply.id || reply.reply_id || idx + 1,
-      author: author,
-      initials: author.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(),
-      role: reply.replied_role || reply.role === 'tutor' ? 'tutor' : 'student',
-      text: msgText,
-      time: reply.created_at ? formatTime(reply.created_at) : 'Unknown',
-      likes: reply.likes || 0,
-      pinned: Boolean(reply.pinned),
-      replies: [],
-    };
-  });
+  const rawMessages = threadData.replies || threadData.messages || threadData.answers || threadData.comments || threadData.data?.replies || threadData.data?.messages || [];
+  const messageArray = Array.isArray(rawMessages) ? rawMessages : [];
+
+  const messages = messageArray.map((reply, idx) => normalizeReply(reply, idx));
+
+  const authorAvatar = resolveEntityAvatar(threadData);
 
   return {
     id: threadData.thread_id || threadData.id,
@@ -33,12 +95,12 @@ const normalizeThread = (threadData) => {
     course: threadData.course || {},
     subject: threadData.lesson_title || threadData.subject || 'General',
     subjectColor: 'tag-default',
-    author: threadData.asked_by || threadData.author || 'Student',
-    avatar: `https://i.pravatar.cc/40?img=${Math.floor(Math.random() * 70)}`,
+    author: resolveEntityName(threadData, threadData.asked_by || threadData.author || 'Student'),
+    avatar: authorAvatar,
     online: false,
-    title: threadData.question || threadData.title || 'Discussion Thread',
-    preview: threadData.question || threadData.description || '',
-    body: threadData.question || '',
+    title: threadData.question || threadData.title || threadData.subject || 'Discussion Thread',
+    preview: threadData.question || threadData.description || threadData.body || '',
+    body: threadData.question || threadData.body || threadData.description || '',
     badge: threadData.asked_badge || 'New Activity',
     badgeClass: 'badge-new',
     badgeIcon: true,
@@ -105,6 +167,22 @@ const formatThreadPayload = (thread) => {
     content: thread.body || thread.content,
     status: thread.badge === '✓ Resolved' ? 'resolved' : 'pending',
   };
+};
+
+export const flattenForumThreads = (forumData, courseId = null) => {
+  if (!Array.isArray(forumData)) return [];
+
+  return forumData.flatMap((lessonGroup) => {
+    const threads = Array.isArray(lessonGroup?.threads) ? lessonGroup.threads : [];
+
+    return threads.map((thread) => normalizeThread({
+      ...thread,
+      course_id: thread.course_id || courseId || lessonGroup?.course_id,
+      lesson_id: thread.lesson_id ?? lessonGroup?.lesson_id,
+      lesson_title: thread.lesson_title || lessonGroup?.lesson_title || 'General',
+      course: thread.course || lessonGroup?.course || {},
+    }));
+  }).filter(Boolean);
 };
 
 /**
@@ -181,9 +259,10 @@ export const getTutorDiscussions = async (courseId) => {
     console.log(`[Discussion Service] Full response:`, response?.data);
 
     let threads = [];
-    
-    // Backend returns forum threads array
-    if (response?.data?.threads && Array.isArray(response.data.threads)) {
+
+    if (response?.data?.forum && Array.isArray(response.data.forum)) {
+      threads = flattenForumThreads(response.data.forum, response.data.course_id || courseId);
+    } else if (response?.data?.threads && Array.isArray(response.data.threads)) {
       threads = response.data.threads;
     } else if (response?.data?.data && Array.isArray(response.data.data)) {
       threads = response.data.data;
@@ -194,7 +273,7 @@ export const getTutorDiscussions = async (courseId) => {
     console.log(`[Discussion Service] ✓ ${threads.length} threads loaded`);
     return {
       success: true,
-      data: threads.map(thread => normalizeThread(thread)),
+      data: threads.map((thread) => normalizeThread(thread)),
       endpoint: `/courses/${courseId}/forum`,
     };
   } catch (error) {
@@ -236,9 +315,10 @@ export const getStudentDiscussions = async (courseId) => {
     console.log(`[Discussion Service] Full response:`, response?.data);
 
     let threads = [];
-    
-    // Backend returns forum threads array
-    if (response?.data?.threads && Array.isArray(response.data.threads)) {
+
+    if (response?.data?.forum && Array.isArray(response.data.forum)) {
+      threads = flattenForumThreads(response.data.forum, response.data.course_id || courseId);
+    } else if (response?.data?.threads && Array.isArray(response.data.threads)) {
       threads = response.data.threads;
     } else if (response?.data?.data && Array.isArray(response.data.data)) {
       threads = response.data.data;
@@ -249,7 +329,7 @@ export const getStudentDiscussions = async (courseId) => {
     console.log(`[Discussion Service] ✓ ${threads.length} student discussions loaded`);
     return {
       success: true,
-      data: threads.map(thread => normalizeThread(thread)),
+      data: threads.map((thread) => normalizeThread(thread)),
       endpoint: `/courses/${courseId}/forum`,
     };
   } catch (error) {
@@ -276,7 +356,7 @@ export const getStudentDiscussions = async (courseId) => {
  * @param {Number} discussionId - Discussion ID
  * @returns {Promise} - { success: boolean, data?: Object, error?: string }
  */
-export const getDiscussionThread = async (discussionId) => {
+export const getDiscussionThread = async (discussionId, courseId = null) => {
   try {
     if (!discussionId) {
       return {
@@ -285,16 +365,38 @@ export const getDiscussionThread = async (discussionId) => {
       };
     }
 
-    console.log(`[Discussion Service] Loading discussion ${discussionId}`);
-    
-    // Note: Backend doesn't have GET /api/tutor/discussions/{id} endpoint
-    // We rely on the forum data already loaded which includes threads with their replies
-    // If needed in future, we could add this endpoint to backend or fetch full forum again
-    
+    if (!courseId) {
+      return {
+        success: false,
+        error: 'Course ID is required to fetch discussion details',
+      };
+    }
+
+    console.log(`[Discussion Service] Loading discussion ${discussionId} for course ${courseId}`);
+    const response = await api.get(`/courses/${courseId}/forum`);
+
+    let threads = [];
+    if (response?.data?.forum && Array.isArray(response.data.forum)) {
+      threads = flattenForumThreads(response.data.forum, response.data.course_id || courseId);
+    } else if (response?.data?.threads && Array.isArray(response.data.threads)) {
+      threads = response.data.threads.map((thread) => normalizeThread(thread));
+    } else if (response?.data?.data && Array.isArray(response.data.data)) {
+      threads = response.data.data.map((thread) => normalizeThread(thread));
+    } else if (Array.isArray(response?.data)) {
+      threads = response.data.map((thread) => normalizeThread(thread));
+    }
+
+    const found = threads.find((thread) => thread.id === discussionId || thread.id === Number(discussionId));
+    if (!found) {
+      return {
+        success: false,
+        error: 'Discussion thread not found',
+      };
+    }
+
     return {
       success: true,
-      data: null, // Caller should use already-loaded thread data
-      message: 'Use thread data from getTutorDiscussions instead'
+      data: normalizeThread(found),
     };
   } catch (error) {
     console.error('[Discussion Service] Error loading thread:', error);
@@ -514,10 +616,15 @@ export const addMessageToThread = async (discussionId, message, parentId = null)
       answer: message.trim(),
     };
 
+    if (parentId) {
+      payload.parent_id = parentId;
+      payload.parentId = parentId;
+    }
+
     console.log(`[Discussion Service] Adding message to thread ${discussionId}:`, payload);
     const response = await api.post(`/forum/${discussionId}/reply`, payload);
 
-    console.log(`[Discussion Service] ✓ Message added:`, response?.data);
+    console.log('[Discussion Service] ✓ Message added response:', response?.data);
 
     return {
       success: true,
@@ -591,6 +698,8 @@ export const updateMessage = async (messageId, content) => {
  * @param {Number} messageId - Message ID
  * @returns {Promise} - { success: boolean, error?: string }
  */
+export { normalizeReply };
+
 export const deleteMessage = async (messageId) => {
   try {
     if (!messageId) {

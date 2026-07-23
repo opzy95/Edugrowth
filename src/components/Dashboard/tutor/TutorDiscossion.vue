@@ -108,7 +108,10 @@
             style="cursor:pointer"
           >
             <div class="thread-avatar">
-              <img :src="thread.avatar" :alt="thread.author" />
+              <img v-if="thread.avatar" :src="thread.avatar" :alt="thread.author" />
+              <div v-else class="thread-avatar-fallback">
+                {{ thread.author ? thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
+              </div>
               <span v-if="thread.online" class="online-dot"></span>
             </div>
             <div class="thread-body">

@@ -110,6 +110,22 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the live classes created by this tutor
+     */
+    public function liveClasses()
+    {
+        return $this->hasMany(LiveClass::class, 'tutor_id');
+    }
+
+    /**
+     * Get the live classes attended by this student
+     */
+    public function liveAttendance()
+    {
+        return $this->hasMany(LiveAttendance::class, 'student_id');
+    }
+
+    /**
      * Check if user is a tutor
      */
     public function isTutor()

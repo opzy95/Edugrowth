@@ -131,7 +131,7 @@ const login = async () => {
     const response = await loginUser({
       email: email.value.trim(),
       password: password.value,
-    })
+    })  
 
     persistAuthToken(response?.data)
 

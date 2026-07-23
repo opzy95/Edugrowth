@@ -37,3 +37,6 @@ require_once __DIR__ . '/api_admin.php';
 
 // Load tutor routes
 require_once __DIR__ . '/api_tutor.php';
+
+// Load live classes routes
+require_once __DIR__ . '/api_live_classes.php';

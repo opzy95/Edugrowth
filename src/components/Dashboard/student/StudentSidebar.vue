@@ -26,6 +26,14 @@
         </router-link>
         <router-link 
           class="student-dashboard-nav-item" 
+          to="/student/live-classes"
+          :class="{ 'student-dashboard-nav-active': isActive('/student/live-classes') }"
+        >
+          <span class="student-dashboard-nav-icon">⚡</span>
+          Live Classes
+        </router-link>
+        <router-link 
+          class="student-dashboard-nav-item" 
           to="/student/discussions"
           :class="{ 'student-dashboard-nav-active': isActive('/student/discussions') }"
         >

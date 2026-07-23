@@ -62,6 +62,18 @@
               <div class="cv-info-value">70%</div>
             </div>
 
+            <!-- Live Classes Section -->
+            <div class="cv-live-class-card" v-if="showLiveClassesButton">
+              <div class="cv-live-class-header">
+                <span class="cv-live-class-icon">🎥</span>
+                <span class="cv-live-class-label">Live Sessions</span>
+              </div>
+              <p class="cv-live-class-text">Join your tutor for interactive live sessions on this topic</p>
+              <button class="cv-btn-live-class" @click="navigateToLiveClasses">
+                View Live Classes →
+              </button>
+            </div>
+
             <div class="cv-steps">
               <div class="cv-step" :class="{ active: true, done: readProgress === 100 }">
                 <div class="cv-step-dot"></div>
@@ -309,6 +321,10 @@ export default {
     passed() {
       return this.scorePercent >= 70
     },
+    showLiveClassesButton() {
+      // Show the button as an informational/navigational element
+      return true
+    },
   },
 
   mounted() {
@@ -521,6 +537,11 @@ export default {
       this.submitted = false
       this.currentQ = 0
       this.phase = 'quiz'
+    },
+
+    navigateToLiveClasses() {
+      console.log('[CourseViewer] Navigating to live classes page')
+      this.$router.push('/student/live-classes')
     },
   },
 }

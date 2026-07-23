@@ -22,6 +22,9 @@ import TutorSubject from '../components/Dashboard/tutor/TutorSubject.vue'
 import TutorDiscossion from '../components/Dashboard/tutor/TutorDiscossion.vue'
 import TutorQuiz from '../components/Dashboard/tutor/TutorQuiz.vue'
 import TutorSettings from '../components/Dashboard/tutor/TutorSettings.vue'
+import LiveClassRoom from '../pages/LiveClassRoom.vue'
+import TutorLiveClasses from '../components/Dashboard/tutor/TutorLiveClasses.vue'
+import StudentLiveClasses from '../components/Dashboard/StudentLiveClasses.vue'
 
 const getStoredUser = () => {
   try {
@@ -158,10 +161,22 @@ const routes = [
         name: 'TutorSettings',
         component: TutorSettings,
       },
+      {
+        path: 'live-classes',
+        name: 'TutorLiveClasses',
+        component: TutorLiveClasses,
+      },
+      {
+        path: 'live-class/:id',
+        name: 'TutorLiveClassRoom',
+        component: LiveClassRoom,
+      },
     ],
   },
+  { path: '/live-class/:id', name: 'LiveClassRoom', component: LiveClassRoom },
   { path: '/student', name: 'StudentDashboard', component: Students },
   { path: '/student/subjects', name: 'StudentSubjects', component: StudentSubjects },
+  { path: '/student/live-classes', name: 'StudentLiveClasses', component: StudentLiveClasses },
   { path: '/student/discussions', name: 'StudentDiscussions', component: StudentDiscussions },
   { path: '/student/quizzes', name: 'StudentQuizzes', component: Quiz },
   { path: '/student/profile', name: 'StudentProfile', component: Profile },

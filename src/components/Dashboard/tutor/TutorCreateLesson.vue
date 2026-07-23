@@ -714,13 +714,18 @@ export default {
 
           // ✅ Emit event and close modal ONLY after both lesson and quiz are saved
           const isEditMode = this.editLesson || this.$route.query.lessonId || this.$data._editingLessonId
-          this.$emit(isEditMode ? 'lesson-updated' : 'lesson-created', result.data)
+          const eventName = isEditMode ? 'lesson-updated' : 'lesson-created'
+          
+          console.log('[TutorCreateLesson] ✓ Publishing complete. Emitting:', eventName)
+          this.$emit(eventName, result.data)
           console.log('[TutorCreateLesson] ✓ Closing modal/navigating back after successful publish')
           
           // If using router (not modal), navigate back
           if (this.$route.query.lessonId) {
+            console.log('[TutorCreateLesson] ✓ Using router navigation (edit mode)')
             this.$router.back()
           } else {
+            console.log('[TutorCreateLesson] ✓ Emitting close event (modal mode)')
             this.$emit('close')
           }
         } else {
@@ -786,13 +791,18 @@ export default {
 
             // ✅ Emit event and close modal after draft + optional quiz save
             const isEditMode = this.editLesson || this.$route.query.lessonId || this.$data._editingLessonId
-            this.$emit(isEditMode ? 'lesson-updated' : 'lesson-created', result.data)
-            console.log('[TutorCreateLesson] ✓ Draft saved and closing modal')
+            const eventName = isEditMode ? 'lesson-updated' : 'lesson-created'
+            
+            console.log('[TutorCreateLesson] ✓ Draft save complete. Emitting:', eventName)
+            this.$emit(eventName, result.data)
+            console.log('[TutorCreateLesson] ✓ Closing modal/navigating back after draft save')
             
             // If using router (not modal), navigate back
             if (this.$route.query.lessonId) {
+              console.log('[TutorCreateLesson] ✓ Using router navigation (edit mode)')
               this.$router.back()
             } else {
+              console.log('[TutorCreateLesson] ✓ Emitting close event (modal mode)')
               this.$emit('close')
             }
           } else {

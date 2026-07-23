@@ -439,6 +439,61 @@
 }
 .cv-btn-done:hover { background: #16944f; }
 
+/* Live Class Card */
+.cv-live-class-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #fff;
+  margin-top: 4px;
+}
+
+.cv-live-class-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cv-live-class-icon {
+  font-size: 18px;
+}
+
+.cv-live-class-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.cv-live-class-text {
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 0;
+}
+
+.cv-btn-live-class {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cv-btn-live-class:hover {
+  background: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.6);
+  transform: translateY(-1px);
+}
+
 /* ── Responsive ── */
 @media (max-width: 700px) {
   .cv-body { grid-template-columns: 1fr; }
