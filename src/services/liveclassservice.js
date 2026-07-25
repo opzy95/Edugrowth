@@ -1,4 +1,4 @@
-import api from './api.js';
+import api from '../axios.js';
 
 export default {
   // Tutor endpoints

@@ -517,6 +517,7 @@
 import ChangePasswordModal from '../../modals/ChangePasswordModal.vue'
 import * as tutorProfileService from '../../../services/tutorprofileservice.js'
 import api from '../../../axios.js'
+import { normalizeAvatarUrl, extractAvatarUrl } from '../../../utils/urlHelpers.js'
 
 export default {
   name: 'TutorSettings',
@@ -793,8 +794,14 @@ export default {
         // Create FormData for file upload
         const formData = new FormData();
         formData.append('document_type', this.selectedDocType);
-        formData.append('document', this.selectedFile);
-
+        formData.append('document_name', this.selectedFile.name);
+        formData.append('file', this.selectedFile);
+        
+        console.log('[TutorSettings] Uploading document:');
+        console.log('- document_type:', this.selectedDocType);
+        console.log('- document_name:', this.selectedFile.name);
+        console.log('- file:', this.selectedFile.name, this.selectedFile.type, this.selectedFile.size);
+        
         const result = await tutorProfileService.uploadDocument(formData);
         
         if (result.success) {
@@ -927,7 +934,7 @@ export default {
           
           // Avatar: prioritize avatar_url, then fall back to default
           // The avatar_url is the full path built by the backend from the avatar column
-          this.form.avatarUrl = user.avatar_url || this.form.avatarUrl;
+          this.form.avatarUrl = extractAvatarUrl(user) || this.form.avatarUrl;
           this.form.displayName = user.name || this.form.displayName;
           this.form.firstName = user.first_name || this.form.firstName;
           this.form.lastName = user.last_name || this.form.lastName;
@@ -1067,8 +1074,8 @@ export default {
               return;
             }
             
-            // Get the avatar URL from response
-            const avatarUrl = avatarResult.avatar_url || avatarResult.data?.avatar_url;
+            // Get the avatar URL from response and normalize it
+            const avatarUrl = normalizeAvatarUrl(avatarResult.avatar_url || avatarResult.data?.avatar_url);
             if (avatarUrl) {
               this.form.avatarUrl = avatarUrl;
               console.log('[TutorSettings] Avatar uploaded successfully:', avatarUrl);

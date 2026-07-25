@@ -527,17 +527,24 @@ a {
   border: 1px solid var(--color-border);
   border-top: none;
   border-radius: 0 0 var(--radius-md) var(--radius-md);
-  overflow: hidden;
+  overflow: visible;
   box-shadow: var(--shadow-card);
 }
 
 .at-tutor-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  position: relative;
 }
 
 .at-tutor-table thead {
   background: #f4f6fb;
+}
+
+.at-tutor-table tbody {
+  position: relative;
+  overflow: visible;
 }
 
 .at-tutor-table th {
@@ -555,6 +562,7 @@ a {
   padding: 16px;
   border-bottom: 1px solid var(--color-border-light);
   vertical-align: middle;
+  position: relative;
 }
 
 .at-tutor-table tbody tr:last-child td {
@@ -565,12 +573,26 @@ a {
   background: #fafbfd;
 }
 
+.at-tutor-table tbody tr {
+  position: relative;
+}
+
+.at-tutor-table tbody tr:has(.at-action-menu-open) {
+  z-index: 100;
+}
+
 .at-col-tutor { width: 24%; }
 .at-col-subjects { width: 17%; }
 .at-col-performance { width: 15%; }
 .at-col-students { width: 13%; }
 .at-col-status { width: 14%; }
-.at-col-actions { width: 10%; text-align: right; }
+.at-col-actions { 
+  width: 10%; 
+  text-align: right;
+  position: relative;
+  overflow: visible;
+  z-index: auto;
+}
 
 /* Tutor cell */
 .at-tutor-cell {
@@ -729,10 +751,21 @@ a {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
+  position: relative;
+  overflow: visible;
+}
+
+.at-action-menu-open {
+  z-index: 100;
+}
+
+.at-action-menu-open .at-action-menu {
+  z-index: 1001;
 }
 
 .at-action-menu-wrapper {
   position: relative;
+  z-index: 50;
 }
 
 .at-action-menu {
@@ -743,8 +776,12 @@ a {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-pop);
-  min-width: 120px;
-  z-index: 5;
+  min-width: 150px;
+  z-index: 1000;
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
 }
 
 .at-action-menu-item {
@@ -754,6 +791,18 @@ a {
   font-size: 13px;
   color: var(--color-text-primary);
   background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  font-family: inherit;
+}
+
+.at-action-menu-item:first-child {
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.at-action-menu-item:last-child {
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
 }
 
 .at-action-menu-item:hover {

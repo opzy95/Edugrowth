@@ -151,13 +151,14 @@
                   </td>
                   <td>
                     <div class="as-actions">
-                      <button class="as-act-btn as-act-view" title="View" @click="viewStudent(student)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                      </button>
-                      <button class="as-act-btn as-act-edit" title="Edit" @click="editStudent(student)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                      </button>
-                      <button class="as-act-btn as-act-more" title="More" @click="moreOptions(student)">⋮</button>
+                      <div class="as-action-menu-wrapper" :class="{ 'as-action-menu-open': activeActionMenuId === student.id }">
+                        <button class="as-act-btn as-act-more" title="More" @click.stop="toggleActionMenu(student)">⋮</button>
+                        <div v-if="activeActionMenuId === student.id" class="as-action-menu">
+                          <button class="as-action-menu-item" @click.stop="viewStudentDetails(student)">
+                            View Details
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </td>
                 </tr>
@@ -200,6 +201,7 @@ export default {
       adminUser: { name: 'Director Admin', role: 'PREMIUM PLAN' },
       loading: false,
       errorMessage: '',
+      activeActionMenuId: null,
       navItems: [
         { label: 'Overview', route: '/admin',          active: false, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>' },
         { label: 'Students', route: '/admin/students', active: true,  icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
@@ -309,14 +311,40 @@ export default {
     viewStudent(s)   { alert(`Viewing profile: ${s.name}`) },
     editStudent(s)   { alert(`Editing: ${s.name}`) },
     moreOptions(s)   { alert(`More options for: ${s.name}`) },
+    toggleActionMenu(student) {
+      this.activeActionMenuId = this.activeActionMenuId === student.id ? null : student.id;
+    },
+    viewStudentDetails(student) {
+      this.activeActionMenuId = null;
+      this.$router.push({ name: 'AdminStudentDetails', params: { id: student.id } });
+    },
     goToPage(p)      { this.currentPage = p },
     prevPage()       { if (this.currentPage > 1) this.currentPage-- },
     nextPage()       { if (this.currentPage < this.lastPage) this.currentPage++ },
+    handleClickOutside(event) {
+      // Close dropdown if clicking outside
+      const dropdowns = document.querySelectorAll('.as-action-menu-wrapper');
+      let clickedInside = false;
+      
+      dropdowns.forEach(dropdown => {
+        if (dropdown.contains(event.target)) {
+          clickedInside = true;
+        }
+      });
+      
+      if (!clickedInside) {
+        this.activeActionMenuId = null;
+      }
+    },
   },
   mounted() {
     this.loadStudents();
+    document.addEventListener('click', this.handleClickOutside);
   },
-}
+  beforeUnmount() {
+    document.removeEventListener('click', this.handleClickOutside);
+  }
+};
 </script>
 
 <style src="./AdminStudent.css"></style>

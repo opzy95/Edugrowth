@@ -423,26 +423,6 @@
                 </td>
                 <td class="at-col-actions">
                   <div class="at-actions-cell">
-                    <button
-                      class="at-action-icon-btn"
-                      aria-label="View tutor"
-                      @click="viewTutor(tutor)"
-                      title="View tutor details"
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <path
-                          d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
-                        />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    </button>
                     <div
                       class="at-action-menu-wrapper"
                       :class="{ 'at-action-menu-open': activeActionMenuId === tutor.id }"
@@ -460,6 +440,12 @@
                         </svg>
                       </button>
                       <div v-if="activeActionMenuId === tutor.id" class="at-action-menu">
+                        <button
+                          class="at-action-menu-item"
+                          @click.stop="viewTutorDetails(tutor)"
+                        >
+                          View Details
+                        </button>
                         <button
                           class="at-action-menu-item"
                           @click.stop="setTutorApproval(tutor, !isTutorApproved(tutor))"
@@ -728,6 +714,10 @@ export default {
   },
   mounted() {
     this.loadTutors();
+    document.addEventListener('click', this.handleClickOutside);
+  },
+  beforeUnmount() {
+    document.removeEventListener('click', this.handleClickOutside);
   },
   computed: {
     filteredTutors() {
@@ -951,6 +941,21 @@ export default {
       this.activeActionMenuId =
         this.activeActionMenuId === tutor.id ? null : tutor.id;
     },
+    handleClickOutside(event) {
+      // Close dropdown if clicking outside
+      const dropdowns = document.querySelectorAll('.at-action-menu-wrapper');
+      let clickedInside = false;
+      
+      dropdowns.forEach(dropdown => {
+        if (dropdown.contains(event.target)) {
+          clickedInside = true;
+        }
+      });
+      
+      if (!clickedInside) {
+        this.activeActionMenuId = null;
+      }
+    },
     async setTutorApproval(tutor, approved) {
       this.errorMessage = "";
       this.successMessage = "";
@@ -1040,6 +1045,10 @@ export default {
     },
     viewTutor(tutor) {
       alert(`Viewing details for: ${tutor.name}`);
+    },
+    viewTutorDetails(tutor) {
+      this.activeActionMenuId = null;
+      this.$router.push({ name: 'AdminTutorDetails', params: { id: tutor.id } });
     },
     moreActions(tutor) {
       this.toggleActionMenu(tutor);

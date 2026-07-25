@@ -4,10 +4,14 @@ import Login from '../pages/Login.vue'
 import Register from '../pages/Register.vue'
 import ForgotPassword from '../pages/ForgotPassword.vue'
 import Students from '../components/Dashboard/Students.vue'
-import Admin from '../components/Admin/Admin.vue'
-import AdminCourse from '../components/Admin/AdminCourse.vue'
-import AdminStudent from '../components/Admin/AdminStudent.vue'
-import AdminTutor from '../components/Admin/AdminTutor.vue'
+import AdminLayout from '../layouts/AdminLayout.vue'
+import AdminOverviewContent from '../components/Admin/content/AdminOverviewContent.vue'
+import AdminStudentsContent from '../components/Admin/content/AdminStudentsContent.vue'
+import AdminCoursesContent from '../components/Admin/content/AdminCoursesContent.vue'
+import AdminTutorsContent from '../components/Admin/content/AdminTutorsContent.vue'
+// import AdminDocumentsContent from '../components/Admin/content/AdminDocumentsContent.vue'
+import AdminTutorDetails from '../components/Admin/AdminTutorDetails.vue'
+import AdminStudentDetails from '../components/Admin/AdminStudentDetails.vue'
 import StudentSubjects from '../components/Dashboard/StudentSubjects.vue'
 import StudentDiscussions from '../components/Dashboard/StudentDiscussions.vue'
 import Quiz from '../components/Student-quiz/Quiz.vue'
@@ -69,8 +73,47 @@ const routes = [
   { path: '/forgot-password', name: 'ForgotPassword', component: ForgotPassword },
   {
     path: '/admin',
-    name: 'AdminDashboard',
-    component: Admin,
+    component: AdminLayout,
+    beforeEnter: (to, from, next) => {
+      if (isAdminUser()) {
+        next()
+      } else {
+        next('/login')
+      }
+    },
+    children: [
+      {
+        path: '',
+        name: 'AdminDashboard',
+        component: AdminOverviewContent,
+      },
+      // {
+      //   path: 'documents',
+      //   name: 'AdminDocuments',
+      //   component: AdminDocumentsContent,
+      // },
+      {
+        path: 'students',
+        name: 'AdminStudents',
+        component: AdminStudentsContent,
+      },
+      {
+        path: 'courses',
+        name: 'AdminCourses',
+        component: AdminCoursesContent,
+      },
+      {
+        path: 'tutors',
+        name: 'AdminTutors',
+        component: AdminTutorsContent,
+      },
+    ],
+  },
+  // Detail pages outside the AdminLayout to avoid double sidebar
+  {
+    path: '/admin/tutors/:id',
+    name: 'AdminTutorDetails',
+    component: AdminTutorDetails,
     beforeEnter: (to, from, next) => {
       if (isAdminUser()) {
         next()
@@ -80,33 +123,9 @@ const routes = [
     },
   },
   {
-    path: '/admin/courses',
-    name: 'AdminCourses',
-    component: AdminCourse,
-    beforeEnter: (to, from, next) => {
-      if (isAdminUser()) {
-        next()
-      } else {
-        next('/login')
-      }
-    },
-  },
-  {
-    path: '/admin/students',
-    name: 'AdminStudents',
-    component: AdminStudent,
-    beforeEnter: (to, from, next) => {
-      if (isAdminUser()) {
-        next()
-      } else {
-        next('/login')
-      }
-    },
-  },
-  {
-    path: '/admin/tutors',
-    name: 'AdminTutors',
-    component: AdminTutor,
+    path: '/admin/students/:id',
+    name: 'AdminStudentDetails',
+    component: AdminStudentDetails,
     beforeEnter: (to, from, next) => {
       if (isAdminUser()) {
         next()

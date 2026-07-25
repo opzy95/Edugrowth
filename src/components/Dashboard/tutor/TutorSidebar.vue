@@ -102,8 +102,7 @@ export default {
   transition: all 0.2s;
 }
 
-.sidebar-nav li:hover,
-.sidebar-nav li.active {
+.sidebar-nav li:hover {
   background: rgba(255, 255, 255, 0.15);
 }
 

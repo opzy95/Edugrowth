@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getStoredToken } from "../axios.js";
 
 const api = axios.create({
     baseURL: "http://127.0.0.1:8000/api",
@@ -9,10 +10,13 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-    const token = localStorage.getItem("token");
+    const token = getStoredToken();
 
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
+        console.log(`[API v2 Request] ${config.method?.toUpperCase()} ${config.url}`);
+    } else {
+        console.warn(`[API v2 Request] ${config.method?.toUpperCase()} ${config.url} - NO TOKEN`);
     }
 
     return config;

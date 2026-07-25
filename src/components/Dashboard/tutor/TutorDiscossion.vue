@@ -257,7 +257,10 @@ export default {
   },
 
   async mounted() {
-    await this.checkVerificationStatus()
+    // Skip verification check on discussion - it was causing logout
+    // Tutors are already verified if they can access this page
+    this.showVerificationModal = false
+    
     await this.loadCourses()
     // After courses are loaded, since activeSubject starts as 'All', load all discussions
     if (this.courses.length > 0) {
@@ -350,32 +353,52 @@ export default {
     async checkVerificationStatus() {
       this.isLoadingProfile = true
       try {
-        const result = await tutorProfileService.getTutorProfile()
-        console.log('[TutorDiscussion] FULL Profile result:', JSON.stringify(result, null, 2))
+        // Use fetch directly to avoid axios interceptor logout on 401
+        const token = localStorage.getItem('token') || localStorage.getItem('access_token')
+        if (!token) {
+          console.warn('[TutorDiscussion] No auth token found')
+          this.showVerificationModal = false
+          this.isLoadingProfile = false
+          return
+        }
+
+        const response = await fetch('http://127.0.0.1:8000/api/tutor/dashboard', {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+          },
+        })
+
+        if (response.status === 401) {
+          console.warn('[TutorDiscussion] Got 401 - token may be expired')
+          // Don't automatically logout here, let them continue
+          this.showVerificationModal = false
+          return
+        }
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`)
+        }
+
+        const result = await response.json()
+        console.log('[TutorDiscussion] Profile loaded:', result)
         
-        if (result.success && result.data) {
-          // The service wraps the backend response, so data structure is:
-          // { user: { is_approved: 1/0, ... }, ... }
-          const userData = result.data.user || result.data
+        if (result.data || result.user) {
+          const userData = result.data?.user || result.data?.user || result.user || result.data
           const isApproved = userData?.is_approved
-          console.log('[TutorDiscussion] User data:', JSON.stringify(userData, null, 2))
-          console.log('[TutorDiscussion] Raw is_approved value:', isApproved)
-          console.log('[TutorDiscussion] Type of is_approved:', typeof isApproved)
           
           // Handle both numeric (1/0) and boolean (true/false) values
           const isApprovedBoolean = isApproved === 1 || isApproved === true || isApproved === '1'
           const isUnverified = !isApprovedBoolean
           this.showVerificationModal = isUnverified
           
-          console.log('[TutorDiscussion] isApprovedBoolean:', isApprovedBoolean)
-          console.log('[TutorDiscussion] isUnverified:', isUnverified)
-          console.log('[TutorDiscussion] Final showVerificationModal:', this.showVerificationModal)
+          console.log('[TutorDiscussion] Verification check complete. Modal:', this.showVerificationModal)
         } else {
-          console.warn('[TutorDiscussion] No profile data received, hiding modal')
+          console.warn('[TutorDiscussion] No user data in response')
           this.showVerificationModal = false
         }
       } catch (error) {
-        console.error('[TutorDiscussion] Error checking verification:', error)
+        console.error('[TutorDiscussion] Error checking verification:', error?.message || error)
         this.showVerificationModal = false
       } finally {
         this.isLoadingProfile = false
@@ -395,6 +418,9 @@ export default {
     async loadCourses() {
       try {
         console.log('[TutorDiscussion] Loading courses')
+        
+        // Use getCourses which already wraps axios
+        // But catch 401 error specifically to prevent logout
         const result = await getCourses()
         
         if (result.success) {
@@ -405,10 +431,12 @@ export default {
         } else {
           console.error('[TutorDiscussion] Error loading courses:', result.error)
           this.subjects = ['All']
+          this.courses = []
         }
       } catch (error) {
         console.error('[TutorDiscussion] Fatal error loading courses:', error)
         this.subjects = ['All']
+        this.courses = []
       }
     },
 

@@ -34,6 +34,8 @@ export const persistAuthToken = (payload) => {
         return null;
     }
 
+    // console.log('[Auth] persistAuthToken called with payload:', payload);
+
     const token =
         payload?.token ||
         payload?.access_token ||
@@ -45,14 +47,21 @@ export const persistAuthToken = (payload) => {
         payload?.data?.access_token ||
         null;
 
+    // console.log('[Auth] Extracted token:', token ? `${token.substring(0, 20)}...` : 'NONE FOUND');
+
     if (token) {
         localStorage.setItem("token", token);
         localStorage.setItem("access_token", token);
+        // console.log('[Auth] Token saved to localStorage');
+    } else {
+        console.error('[Auth] NO TOKEN FOUND in payload!');
+        console.error('[Auth] Payload keys:', Object.keys(payload || {}));
     }
 
     const user = payload?.user || payload?.data?.user || payload?.data?.profile || null;
     if (user) {
         localStorage.setItem("user", JSON.stringify(user));
+        // console.log('[Auth] User saved to localStorage');
     }
 
     return token;
@@ -76,9 +85,12 @@ api.interceptors.request.use((config) => {
     if (token) {
         config.headers = config.headers || {};
         config.headers.Authorization = `Bearer ${token}`;
-        console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url} with auth token`);
+        console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url}`);
+        console.log(`[API Token] Token found: ${token.substring(0, 20)}...`);
     } else {
-        console.warn(`[API Request] ${config.method?.toUpperCase()} ${config.url} WITHOUT auth token`);
+        console.warn(`[API Request] ${config.method?.toUpperCase()} ${config.url} - NO TOKEN FOUND!`);
+        console.warn(`[API Token] Checked keys: ${TOKEN_KEYS.join(', ')}`);
+        console.warn(`[API Token] localStorage keys:`, Object.keys(localStorage));
     }
 
     return config;
@@ -87,7 +99,18 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error?.response?.status === 401 && typeof window !== "undefined") {
+        // Only auto-logout on 401 for specific sensitive endpoints
+        // For data-fetching endpoints like forum, courses, etc., let the component handle the error
+        const sensitiveEndpoints = [
+            '/auth',
+            '/login',
+            '/register',
+            '/change-password',
+        ];
+        
+        const isSensitiveEndpoint = sensitiveEndpoints.some(url => error?.config?.url?.includes(url));
+        
+        if (error?.response?.status === 401 && typeof window !== "undefined" && isSensitiveEndpoint) {
             clearStoredAuth();
             if (!window.location.pathname.includes("/login")) {
                 window.location.href = "/login";
