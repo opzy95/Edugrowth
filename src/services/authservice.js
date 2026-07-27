@@ -12,6 +12,10 @@ export const logout = () => {
     return api.post("/logout");
 };
 
+export const refreshToken = () => {
+    return api.post("/refresh");
+};
+
 export const getUser = () => {
     return api.get("/user");
 };
