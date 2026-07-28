@@ -25,13 +25,11 @@
   border-bottom: 1px solid #e1e5ef;
 }
 
-.student-dashboard-brand h1 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+
+.student-dashboard-brand h2{
+font-size: 25px;
+font-weight: bold;
+ color: #3f4656;
 }
 
 .student-dashboard-brand p {

@@ -45,15 +45,22 @@ export default {
       ],
     };
   },
-  methods: {
-    isActive(path) {
-      return this.$route.path === path || this.$route.path.startsWith(path + '/');
-    },
-    logout() {
-      localStorage.removeItem('user');
-      this.$router.push('/login');
-    },
+ methods: {
+  isActive(path) {
+    // Dashboard should only be active on /tutor
+    if (path === '/tutor') {
+      return this.$route.path === '/tutor';
+    }
+
+    return this.$route.path === path ||
+           this.$route.path.startsWith(path + '/');
   },
+
+  logout() {
+    localStorage.removeItem('user');
+    this.$router.push('/login');
+  }
+}
 };
 </script>
 

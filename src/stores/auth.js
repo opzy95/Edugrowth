@@ -1,5 +1,11 @@
 import { defineStore } from "pinia";
-import { login, register, getUser, logout, refreshToken } from "../services/authService";
+import {
+  login,
+  register,
+  getUser,
+  logout as logoutApi,
+  refreshToken as refreshTokenApi,
+} from "../services/authservice";
 import { clearStoredAuth } from "../axios";
 
 let refreshTimer = null;
@@ -26,28 +32,44 @@ export const useAuthStore = defineStore("auth", {
     },
 
     async registerUser(data) {
-      const response = await register(data);
+      this.loading = true;
 
-      this.setAuth({
-        token: response.data.token,
-        user: response.data.user,
-        expires_at: response.data.expires_at,
-      });
+      try {
+        const response = await register(data);
+
+        this.setAuth({
+          token: response.data.token,
+          user: response.data.user,
+          expires_at: response.data.expires_at,
+        });
+
+        return response;
+      } finally {
+        this.loading = false;
+      }
     },
 
     async loginUser(data) {
-      const response = await login(data);
+      this.loading = true;
 
-      this.setAuth({
-        token: response.data.token,
-        user: response.data.user,
-        expires_at: response.data.expires_at,
-      });
+      try {
+        const response = await login(data);
+
+        this.setAuth({
+          token: response.data.token,
+          user: response.data.user,
+          expires_at: response.data.expires_at,
+        });
+
+        return response;
+      } finally {
+        this.loading = false;
+      }
     },
 
     async refreshToken() {
       try {
-        const response = await refreshToken();
+        const response = await refreshTokenApi();
 
         this.setAuth({
           token: response.data.token,
@@ -57,7 +79,7 @@ export const useAuthStore = defineStore("auth", {
 
         return response.data.token;
       } catch (error) {
-        this.logout();
+        await this.logout();
         throw error;
       }
     },
@@ -65,34 +87,35 @@ export const useAuthStore = defineStore("auth", {
     async fetchUser() {
       try {
         const response = await getUser();
+
         this.user = response.data;
 
         localStorage.setItem("user", JSON.stringify(response.data));
+
+        return response.data;
       } catch (error) {
-        this.logout();
+        await this.logout();
+        throw error;
       }
     },
 
     async logout() {
       try {
         if (this.token) {
-    await logout();
+          await logoutApi();
         }
       } catch (error) {
-        // Ignore logout errors
+        // Ignore logout API errors
       }
+
+      clearTimeout(refreshTimer);
 
       this.user = null;
       this.token = null;
       this.expiresAt = null;
+      this.loading = false;
 
       clearStoredAuth();
-
-      localStorage.removeItem("user");
-      localStorage.removeItem("token");
-      localStorage.removeItem("expires_at");
-
-      clearTimeout(refreshTimer);
     },
 
     scheduleTokenRefresh() {
@@ -101,16 +124,19 @@ export const useAuthStore = defineStore("auth", {
       if (!this.expiresAt) return;
 
       const expires = new Date(this.expiresAt).getTime();
-      const refreshTime = expires - 5 * 60 * 1000; // Refresh 5 minutes before expiry
+
+      // Refresh token 5 minutes before it expires
+      const refreshTime = expires - 5 * 60 * 1000;
+
       const delay = refreshTime - Date.now();
 
       if (delay <= 0) {
-        this.refreshToken().catch(() => {});
+        this.refreshToken().catch(() => { });
         return;
       }
 
       refreshTimer = setTimeout(() => {
-        this.refreshToken().catch(() => {});
+        this.refreshToken().catch(() => { });
       }, delay);
     },
 

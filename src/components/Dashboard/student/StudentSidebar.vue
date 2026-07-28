@@ -3,7 +3,7 @@
     <!-- Sidebar -->
     <aside class="student-dashboard-sidebar" :class="{ 'student-dashboard-sidebar-open': isOpen }">
       <div class="student-dashboard-brand">
-        <h1>EduGrowth</h1>
+        <h2>EduGrowth</h2>
         <p>Learning Portal</p>
       </div>
 
@@ -107,10 +107,14 @@ export default defineComponent({
       emit('close-menu')
     }
 
-    function isActive(path) {
-      return route.path === path || route.path.startsWith(path + '/')
-    }
+   function isActive(path) {
+  // Dashboard should only be active on /student
+  if (path === '/student') {
+    return route.path === '/student'
+  }
 
+  return route.path === path || route.path.startsWith(path + '/')
+}
     return {
       toggleMenu,
       closeMenu,

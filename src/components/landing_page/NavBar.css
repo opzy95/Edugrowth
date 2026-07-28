@@ -39,6 +39,7 @@
   transition:
     color 160ms ease,
     opacity 160ms ease;
+    display: none;
 }
 
 .top-nav__link:hover,
@@ -64,7 +65,7 @@
 .top-nav__actions {
   justify-self: end;
   display: flex;
-  align-items: center;
+  /* align-items: center; */
   gap: 28px;
 }
 

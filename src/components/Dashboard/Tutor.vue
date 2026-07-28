@@ -102,6 +102,7 @@ import TutorCreateLesson from './tutor/TutorCreateLesson.vue'
 import { getCourses } from '../../services/courseservice.js'
 import { getLessonsByCourse } from '../../services/lessonservice.js'
 import api from '../../axios.js'
+import { formatLessonDate, formatRelativeTime, getFormattedDate } from '../../utils/dateHelpers.js'
 
 export default {
   name: 'Tutor',
@@ -179,7 +180,7 @@ export default {
                 id: lesson.id,
                 title: lesson.title,
                 description: lesson.description || '',
-                date: lesson.created_at || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                date: formatLessonDate(lesson.created_at || lesson.date || lesson.scheduled_at),
                 course_id: course.id,
                 course_name: course.title || course.name,
               }))
@@ -217,6 +218,11 @@ export default {
       // Reload dashboard data
       this.loadDashboardData()
     },
+
+    // Helper methods for date formatting
+    formatLessonDate,
+    formatRelativeTime,
+    getFormattedDate,
   },
 }
 </script>
