@@ -53,13 +53,14 @@
           <p>Loading lessons...</p>
         </div>
 
-        <div v-else-if="upcomingLessons.length === 0" class="empty-state">
-          <p>No upcoming lessons scheduled.</p>
-          <button @click="showTutorCreateLesson = true" class="secondary-btn">Create One</button>
+        <div v-else-if="filteredUpcomingLessons.length === 0" class="empty-state">
+          <p v-if="searchQuery">No lessons match your search.</p>
+          <p v-else>No upcoming lessons scheduled.</p>
+          <button v-if="!searchQuery" @click="showTutorCreateLesson = true" class="secondary-btn">Create One</button>
         </div>
 
         <div
-          v-for="lesson in upcomingLessons"
+          v-for="lesson in filteredUpcomingLessons"
           :key="lesson.id"
           class="lesson-card"
         >
@@ -109,6 +110,7 @@ export default {
   components: {
     TutorCreateLesson,
   },
+  inject: ['tutorSearchQuery'],
   data() {
     return {
       showTutorCreateLesson: false,
@@ -126,6 +128,27 @@ export default {
   async mounted() {
     await this.loadTutorInfo()
     await this.loadDashboardData()
+  },
+
+  computed: {
+    searchQuery() {
+      return (this.tutorSearchQuery && this.tutorSearchQuery()) || ''
+    },
+    filteredUpcomingLessons() {
+      const query = this.searchQuery.trim().toLowerCase()
+      if (!query) {
+        return this.upcomingLessons
+      }
+
+      return this.upcomingLessons.filter((lesson) => {
+        const haystack = [lesson.title, lesson.description, lesson.course_name]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+
+        return haystack.includes(query)
+      })
+    },
   },
   
   methods: {

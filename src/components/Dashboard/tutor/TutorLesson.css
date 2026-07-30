@@ -624,6 +624,16 @@
   padding: 20px;
 }
 
+.thumb-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a6bff;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
 .module-subject {
   font-size: 11px;
   font-weight: 700;
@@ -674,34 +684,46 @@
 /* Module Buttons */
 .module-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
 
-/* Open Course button */
-.btn-open-course {
-  flex: 1;
-  padding: 9px 0;
-  background: #1a6bff;
-  border: none;
+.text-action-btn {
+  padding: 7px 10px;
+  border: 1px solid #d9e2f0;
   border-radius: 8px;
-  font-size: 13px;
+  background: #fff;
+  color: #1a6bff;
+  font-size: 12px;
   font-weight: 600;
-  color: #fff;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
-.btn-open-course:hover { background: #1558e0; }
 
-/* Play icon on thumb */
-.thumb-play-icon {
-  width: 44px; height: 44px;
-  color: rgba(26,107,255,0.5);
-  transition: color 0.15s, transform 0.15s;
+.text-action-btn:hover {
+  background: #f3f7ff;
+  border-color: #1a6bff;
 }
-.module-thumb:hover .thumb-play-icon {
-  color: rgba(26,107,255,0.85);
-  transform: scale(1.1);
+
+.text-action-btn.danger {
+  color: #dc2626;
+  border-color: #f3c4c4;
+}
+
+.text-action-btn.danger:hover {
+  background: #fef2f2;
+  border-color: #dc2626;
+}
+
+.text-action-btn.quiz {
+  color: #0f766e;
+  border-color: #bee3de;
+}
+
+.text-action-btn.quiz:hover {
+  background: #f0fdfa;
+  border-color: #0f766e;
 }
 
 /* Quiz badge row */

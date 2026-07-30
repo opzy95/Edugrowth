@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import api from '../axios'
 import LandingPage from '../pages/LandingPage.vue'
 import Login from '../pages/Login.vue'
 import Register from '../pages/Register.vue'
@@ -32,7 +33,10 @@ import StudentLiveClasses from '../components/Dashboard/StudentLiveClasses.vue'
 
 const getStoredUser = () => {
   try {
-    return JSON.parse(localStorage.getItem('user') || 'null')
+    const raw = localStorage.getItem('user')
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : null
   } catch {
     return null
   }
@@ -40,31 +44,47 @@ const getStoredUser = () => {
 
 const normalizeRole = (value) => String(value || '').trim().toLowerCase()
 
-const isTutorVerified = () => {
-  const user = getStoredUser()
-  const role = normalizeRole(user?.role || user?.user_type)
-  const flags = [
-    user?.is_verified,
-    user?.is_approved,
-    user?.approved,
-    user?.verified,
+const getUserFromPayload = (payload) => {
+  const candidates = [
+    payload?.user,
+    payload?.data?.user,
+    payload?.data,
+    payload?.user_data,
+    payload?.userData,
   ]
-  // Convert all flags to booleans, treating 1 as true and 0 as false
-  const isApproved = flags.some((value) => value === true || value === 1)
-  const status = normalizeRole(user?.status || user?.account_status || user?.verification_status)
-  const hasTutorRole = role === 'tutor'
-  const hasApprovedStatus = ['active', 'approved', 'verified', 'accepted'].includes(status)
-  
-  // Tutor must have: tutor role AND (approved flag OR approved status)
-  // If no approval info exists, they are NOT approved
-  return hasTutorRole && (isApproved || hasApprovedStatus)
+
+  for (const candidate of candidates) {
+    if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+      const hasAuthFields = ['id', 'name', 'email', 'role', 'user_type', 'first_name', 'last_name', 'status'].some((key) => key in candidate)
+      if (hasAuthFields) {
+        return candidate
+      }
+    }
+  }
+
+  return null
 }
 
-const isAdminUser = () => {
+const isTutor = (user) => {
+  return (
+    normalizeRole(user?.role || user?.user_type || user?.role_name) === 'tutor'
+  )
+}
+
+const isTutorApproved = () => {
   const user = getStoredUser()
-  const role = normalizeRole(user?.role || user?.user_type || user?.role_name)
+  const flags = [user?.is_approved, user?.approved, user?.verified, user?.is_verified]
+  return flags.some((value) => value === true || value === 1 || value === '1')
+}
+
+const isAdminUser = (user) => {
+  const role = normalizeRole(
+    user?.role || user?.user_type || user?.role_name
+  )
+
   return ['admin', 'administrator', 'superadmin', 'super_admin', 'staff'].includes(role)
 }
+
 
 const routes = [
   { path: '/', name: 'Landing', component: LandingPage },
@@ -74,12 +94,11 @@ const routes = [
   {
     path: '/admin',
     component: AdminLayout,
-    beforeEnter: (to, from, next) => {
+    beforeEnter: (to, from) => {
       if (isAdminUser()) {
-        next()
-      } else {
-        next('/login')
+        return true
       }
+      return '/login'
     },
     children: [
       {
@@ -114,35 +133,32 @@ const routes = [
     path: '/admin/tutors/:id',
     name: 'AdminTutorDetails',
     component: AdminTutorDetails,
-    beforeEnter: (to, from, next) => {
+    beforeEnter: (to, from) => {
       if (isAdminUser()) {
-        next()
-      } else {
-        next('/login')
+        return true
       }
+      return '/login'
     },
   },
   {
     path: '/admin/students/:id',
     name: 'AdminStudentDetails',
     component: AdminStudentDetails,
-    beforeEnter: (to, from, next) => {
+    beforeEnter: (to, from) => {
       if (isAdminUser()) {
-        next()
-      } else {
-        next('/login')
+        return true
       }
+      return '/login'
     },
   },
   {
     path: '/tutor',
     component: TutorLayout,
-    beforeEnter: (to, from, next) => {
-      if (isTutorVerified()) {
-        next()
-      } else {
-        next('/login')
+    beforeEnter: (to, from) => {
+      if (isTutor()) {
+        return true
       }
+      return '/login'
     },
     children: [
       {
@@ -206,12 +222,47 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach((to, from, next) => {
-  if (to.path.startsWith('/tutor') && !isTutorVerified()) {
-    next('/login')
-  } else {
-    next()
+
+
+router.beforeEach(async (to) => {
+
+  if (
+    to.path === '/' ||
+    to.path === '/login' ||
+    to.path === '/register' ||
+    to.path === '/forgot-password'
+  ) {
+    return true
   }
+
+  let user = getStoredUser()
+
+  // No cached user? Ask Laravel.
+  if (!user) {
+    try {
+      const { data } = await api.get('/user')
+      const normalizedUser = getUserFromPayload(data)
+
+      if (normalizedUser) {
+        localStorage.setItem('user', JSON.stringify(normalizedUser))
+        user = normalizedUser
+      } else {
+        localStorage.setItem('user', JSON.stringify(data))
+        user = data
+      }
+    } catch (e) {
+      return '/login'
+    }
+  }
+
+  if (to.path.startsWith('/admin') && !isAdminUser(user)) {
+  return '/login'
+}
+
+  if (to.path.startsWith('/tutor') && !isTutor(user)) {
+  return '/login'
+}
+  return true
 })
 
 export default router

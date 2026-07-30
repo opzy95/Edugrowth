@@ -243,6 +243,7 @@ const showScoreReport = ref(false)
 const viewLessonModal = ref(null)
 const loading = ref(true)
 const error = ref(null)
+const useFallback = ref(false)
 
 // Data from database
 const subjects = ref([])
@@ -259,6 +260,7 @@ const loadDashboardData = async () => {
   try {
     loading.value = true
     error.value = null
+    useFallback.value = false
     
     console.log('[StudentDashboard] Attempting to load dashboard data...')
     
@@ -369,11 +371,23 @@ const loadDashboardData = async () => {
       console.log('[StudentDashboard] ✅ All data loaded successfully!')
     } else {
       error.value = result.message || 'Failed to load dashboard data'
+      useFallback.value = true
+      subjects.value = []
+      scores.value = []
+      lessons.value = []
+      discussions.value = []
+      allScores.value = []
       console.error('[Dashboard] ❌ Error:', result)
       console.log('[Dashboard] Showing fallback data')
     }
   } catch (err) {
     error.value = err.message || 'An error occurred while loading dashboard'
+    useFallback.value = true
+    subjects.value = []
+    scores.value = []
+    lessons.value = []
+    discussions.value = []
+    allScores.value = []
     console.error('[Dashboard] ❌ Unexpected error:', err)
   } finally {
     loading.value = false
@@ -447,10 +461,10 @@ const fallbackDiscussions = [
 ]
 
 // Use loaded data, fallback to defaults if empty
-const displaySubjects = computed(() => subjects.value.length > 0 ? subjects.value : fallbackSubjects)
-const displayScores = computed(() => scores.value.length > 0 ? scores.value : fallbackScores)
-const displayLessons = computed(() => lessons.value.length > 0 ? lessons.value : fallbackLessons)
-const displayDiscussions = computed(() => discussions.value.length > 0 ? discussions.value : fallbackDiscussions)
+const displaySubjects = computed(() => useFallback.value ? fallbackSubjects : subjects.value)
+const displayScores = computed(() => useFallback.value ? fallbackScores : scores.value)
+const displayLessons = computed(() => useFallback.value ? fallbackLessons : lessons.value)
+const displayDiscussions = computed(() => useFallback.value ? fallbackDiscussions : discussions.value)
 
 const averageScore = computed(() => {
   if (!allScores.value.length) return averageQuizScore.value

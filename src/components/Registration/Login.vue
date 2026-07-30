@@ -26,20 +26,22 @@
               <router-link to="/forgot-password" style="color: #2563eb; text-decoration: none; font-size: 12px; font-weight: 500;">Forgot Password?</router-link>
             </div>
             <div  style="position: relative; display: flex; align-items: center;">
-              <input
-                :type="showPassword ? 'text' : 'password'"
-                v-model="password"
-                placeholder="Enter your password"
-                required
-                style="width: 100%; padding: 14px 40px 14px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; outline: none; box-sizing: border-box;"
+            <div style="position: relative; display:flex; align-items:center;">
+  <input
+    :type="showPassword ? 'text' : 'password'"
+    v-model="password"
+    placeholder="Enter your password"
+    required
+    style="width:100%; padding:14px 40px 14px 14px; border:1px solid #cbd5e1; border-radius:10px;"
+  />
 
-                 <span 
-                @click="togglePassword" 
-                style="position: absolute; right: 12px; cursor: pointer; font-size: 20px; user-select: none; pointer-events: auto;"
-              >
-                {{ showPassword ? '👁️' : '🔒' }}
-              </span>
-              />
+  <span
+    @click="togglePassword"
+    style="position:absolute; right:12px; cursor:pointer; font-size:20px;"
+  >
+    {{ showPassword ? '👁️' : '🔒' }}
+  </span>
+</div>
              
             </div>
           </div>
@@ -66,7 +68,7 @@ import './auth.css'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { login as loginUser } from '../../services/authservice'
-import { persistAuthToken } from '../../axios'
+import { persistAuth } from '../../axios'
 
 const router = useRouter()
 const email = ref('')
@@ -137,26 +139,26 @@ const login = async () => {
       password: password.value,
     })
 
-    persistAuthToken(response?.data)
+    const user = response.data.user
 
-    const user = response?.data?.user
+localStorage.setItem('user', JSON.stringify(user))
 
-    if (user) {
-      localStorage.setItem('user', JSON.stringify(user))
-    }
+    // if (user) {
+    //   localStorage.setItem('user', JSON.stringify(user))
+    // }
 
     const role = normalizeRole(user?.role || user?.user_type || response?.data?.role || response?.data?.user?.role)
     const isVerified = isTutorApproved(user, response?.data)
     const isAdmin = ['admin', 'administrator', 'superadmin', 'super_admin', 'staff'].includes(role)
 
-    if (role === 'tutor' && !isVerified) {
-      errorMessage.value = '⏳ Please wait for approval from the admin. Your tutor account is under review. You will be notified once approved.'
-      localStorage.removeItem('token')
-      localStorage.removeItem('access_token')
-      localStorage.removeItem('user')
-      isSubmitting.value = false
-      return
-    }
+    // if (role === 'tutor' && !isVerified) {
+    //   errorMessage.value = '⏳ Please wait for approval from the admin. Your tutor account is under review. You will be notified once approved.'
+    //   localStorage.removeItem('token')
+    //   localStorage.removeItem('access_token')
+    //   localStorage.removeItem('user')
+    //   isSubmitting.value = false
+    //   return
+    // }
 
     if (role === 'tutor') {
       successMessage.value = '👋 Welcome to EduGrowth'
@@ -166,15 +168,19 @@ const login = async () => {
       successMessage.value = '✓ Login successful'
     }
 
-    setTimeout(() => {
-      if (role === 'tutor') {
-        router.push('/tutor')
-      } else if (isAdmin) {
-        router.push('/admin')
-      } else {
-        router.push('/student')
-      }
-    }, 800)
+   setTimeout(() => {
+  if (role === 'tutor') {
+    if (user.is_approved) {
+      router.push('/tutor')
+    } else {
+      router.push('/tutor/settings')
+    }
+  } else if (isAdmin) {
+    router.push('/admin')
+  } else {
+    router.push('/student')
+  }
+}, 800)
   } catch (error) {
     errorMessage.value = error?.response?.data?.message || error?.response?.data?.error || 'Login failed. Please try again.'
   } finally {

@@ -292,53 +292,55 @@ body {
 
 .settings-layout {
   display: flex;
+  flex-direction: column;
   gap: 20px;
-  align-items: flex-start;
 }
 
 /* =============================================
-   SETTINGS TABS (left nav)
+   SETTINGS TABS (top sticky bar)
    ============================================= */
 
 .settings-tabs {
-  width: 200px;
-  flex-shrink: 0;
+  width: 100%;
   background: #fff;
   border: 1px solid var(--gray-200);
   border-radius: var(--radius);
-  padding: 8px;
+  padding: 12px 16px;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 10px;
+  position: sticky;
+  top: -40px;
+  z-index: 20;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .settings-tab {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: none;
-  background: transparent;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--gray-500);
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--gray-50);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-700);
   cursor: pointer;
   font-family: var(--font);
-  text-align: left;
-  width: 100%;
-  transition: background 0.13s, color 0.13s;
+  transition: background 0.13s, color 0.13s, border-color 0.13s;
 }
 
 .settings-tab:hover {
-  background: var(--gray-100);
+  background: #f8fafc;
   color: var(--gray-900);
 }
 
 .settings-tab.active {
-  background: var(--blue-light);
-  color: var(--blue);
-  font-weight: 700;
+  background: var(--blue);
+  color: #090909;
+  border-color: var(--blue-dark);
 }
 
 .tab-icon {
@@ -348,7 +350,7 @@ body {
 }
 
 /* =============================================
-   SETTINGS PANELS (right content)
+   SETTINGS PANELS
    ============================================= */
 
 .settings-panels {
@@ -1094,9 +1096,7 @@ body {
 
 .verification-status-banner {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 20px;
-  align-items: center;
+  grid-template-columns: 1fr auto;
   padding: 20px;
   border-radius: 10px;
   margin-bottom: 20px;
@@ -1147,8 +1147,10 @@ body {
   color: #22c55e;
 }
 
-.verification-status-banner.pending .status-title {
-  color: #b45309;
+.verification-status-banner.pending .status-title,
+.verification-status-banner.pending .status-desc,
+.verification-status-banner.pending .status-progress {
+  color: #000;
 }
 
 .status-desc {
@@ -1185,9 +1187,7 @@ body {
 .doc-upload-card {
   padding: 18px 16px;
   border: 2px dashed var(--gray-300);
-  border-radius: 10px;
-  background: #fff;
-  text-align: center;
+  border-right: 0;
   cursor: pointer;
   transition: all 0.13s;
   display: flex;

@@ -110,7 +110,7 @@ import './auth.css'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { register as registerUser } from '../../services/authservice'
-import { persistAuthToken } from '../../axios'
+// import { persistAuthToken } from '../../axios'
 
 const router = useRouter()
 const name = ref('')
@@ -122,12 +122,18 @@ const confirmPassword = ref('')
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
-
 const register = async () => {
   errorMessage.value = ''
   successMessage.value = ''
 
-  if (!name.value.trim() || !email.value.trim() || !role.value || !section.value || !password.value || !confirmPassword.value) {
+  if (
+    !name.value.trim() ||
+    !email.value.trim() ||
+    !role.value ||
+    !section.value ||
+    !password.value ||
+    !confirmPassword.value
+  ) {
     errorMessage.value = 'Please fill in all fields.'
     return
   }
@@ -151,15 +157,24 @@ const register = async () => {
 
     const response = await registerUser(payload)
 
-    persistAuthToken(response?.data)
+    const user = response.data.user
 
-    successMessage.value = response?.data?.message || 'Account created successfully.'
+    // Store ONLY the user
+    localStorage.setItem('user', JSON.stringify(user))
+
+    successMessage.value = response.data.message
 
     setTimeout(() => {
-      router.push('/login')
+      if (user.role === 'tutor') {
+        router.push('/tutor/settings')
+      } else {
+        router.push('/student')
+      }
     }, 800)
   } catch (error) {
-    errorMessage.value = error?.response?.data?.message || error?.response?.data?.error || 'Registration failed. Please try again.'
+    errorMessage.value =
+      error?.response?.data?.message ||
+      'Registration failed. Please try again.'
   } finally {
     isSubmitting.value = false
   }

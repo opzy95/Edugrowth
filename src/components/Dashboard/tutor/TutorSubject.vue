@@ -67,24 +67,7 @@
               <div class="subject-description">{{ subject.description }}</div>
             </div>
 
-            <div class="subject-stats">
-              <div class="stat-box">
-                <div class="stat-label">Students</div>
-                <div class="stat-value">{{ subject.enrolled_students }}</div>
-              </div>
-              <div class="stat-box">
-                <div class="stat-label">Lessons</div>
-                <div class="stat-value">{{ subject.lesson_count }}</div>
-              </div>
-            </div>
-
             <div class="subject-actions">
-              <button
-                class="btn-view-students"
-                @click="viewStudents(subject)"
-              >
-                View Students
-              </button>
               <router-link
                 :to="{
                   path: '/tutor/lessons',
@@ -107,7 +90,6 @@
             @click.stop
           >
             <button @click="editSubject(subject)">✏️ Edit Subject</button>
-            <button @click="viewStudents(subject)">👥 View Students</button>
             <button class="danger" @click="deleteSubject(subject.id)">
               🗑️ Delete
             </button>

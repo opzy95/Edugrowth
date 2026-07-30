@@ -9,22 +9,34 @@
       <header class="topbar">
         <span class="topbar-brand">EduGrowth</span>
         <div class="topbar-search">
-          <span class="search-icon">🔍</span>
+          <button class="search-icon-btn" type="button" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+          </button>
           <input
             v-model="searchQuery"
             type="text"
             placeholder="Search courses, students..."
+            aria-label="Search tutor dashboard"
           />
         </div>
         <div class="topbar-actions">
-          <button class="topbar-icon-btn" title="Notifications">🔔</button>
-          <button class="topbar-icon-btn" title="Help">❓</button>
-          <button 
-            class="avatar-btn" 
-            @click="navigateToSettings" 
+          <button class="topbar-icon-btn notification-btn" title="Notifications" type="button" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 17H4a2 2 0 0 0 2-2V9a6 6 0 1 1 12 0v6a2 2 0 0 0 2 2h-5"></path>
+              <path d="M9 17v1a3 3 0 0 0 6 0v-1"></path>
+            </svg>
+          </button>
+          <button
+            class="avatar-btn"
+            @click="navigateToSettings"
             :title="`${tutorName} - Click to manage settings`"
+            type="button"
+            aria-label="Open tutor settings"
           >
-            <img v-if="avatarUrl" :src="avatarUrl" :alt="tutorName" class="avatar-img" />
+            <img v-if="avatarUrl && !avatarLoadError" :src="avatarUrl" :alt="tutorName" class="avatar-img" @error="handleAvatarError" />
             <div v-else class="avatar-initials">{{ getInitials(tutorName) }}</div>
           </button>
         </div>
@@ -41,17 +53,27 @@
 <script>
 import TutorSidebar from '../components/Dashboard/tutor/TutorSidebar.vue'
 import { getTutorProfile } from '../services/tutorprofileservice.js'
+import { extractAvatarUrl } from '../utils/urlHelpers.js'
 
 export default {
   name: 'TutorLayout',
   components: {
     TutorSidebar,
   },
+  provide() {
+    return {
+      tutorSearchQuery: () => this.searchQuery,
+      setTutorSearchQuery: (value) => {
+        this.searchQuery = value || ''
+      },
+    }
+  },
   data() {
     return {
       searchQuery: '',
       tutorName: 'Tutor',
       avatarUrl: null,
+      avatarLoadError: false,
     };
   },
   mounted() {
@@ -62,9 +84,12 @@ export default {
       try {
         const result = await getTutorProfile();
         if (result.success && result.data) {
-          const user = result.data.user || result.data;
-          this.tutorName = user.name || user.first_name || 'Tutor';
-          this.avatarUrl = user.avatar_url || null;
+          const payload = result.data.user || result.data.data?.user || result.data.data || result.data;
+          const user = payload.user || payload;
+          this.tutorName = user.name || [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Tutor';
+          const avatarValue = user.avatar_url || user.avatar || user.profile_photo || user.profile_picture || user.profile_photo_url || user.photo_url || user.image_url;
+          this.avatarUrl = avatarValue ? (extractAvatarUrl(user) || avatarValue) : null;
+          this.avatarLoadError = false;
         }
       } catch (error) {
         console.warn('[TutorLayout] Could not load tutor info:', error?.message);
@@ -77,6 +102,10 @@ export default {
         .map(word => word.charAt(0).toUpperCase())
         .join('')
         .substring(0, 2);
+    },
+    handleAvatarError() {
+      this.avatarLoadError = true;
+      this.avatarUrl = null;
     },
     navigateToSettings() {
       this.$router.push('/tutor/settings');
@@ -106,38 +135,54 @@ export default {
    TOPBAR
    ═══════════════════════════════════ */
 .topbar {
-  background: #fff;
+  background: #ffffff;
   border-bottom: 1px solid #e5e7eb;
   padding: 12px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   flex-shrink: 0;
 }
 
 .topbar-brand {
   font-size: 18px;
   font-weight: 700;
-  color: #667eea;
+  color: #2563eb;
   white-space: nowrap;
 }
 
 .topbar-search {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
-  background: #f3f4f6;
-  border-radius: 8px;
-  padding: 8px 12px;
-  max-width: 400px;
+  background: #f3f6ff;
+  border: 1px solid #dbeafe;
+  border-radius: 999px;
+  padding: 8px 14px 8px 40px;
+  max-width: 420px;
 }
 
-.search-icon {
-  color: #9ca3af;
-  font-size: 16px;
+.search-icon-btn {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.search-icon-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .topbar-search input {
@@ -147,37 +192,48 @@ export default {
   outline: none;
   font-size: 13px;
   color: #374151;
+  padding: 0;
 }
 
 .topbar-search input::placeholder {
-  color: #9ca3af;
+  color: #94a3b8;
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .topbar-icon-btn {
-  background: none;
+  background: #eff6ff;
   border: none;
   font-size: 18px;
   cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
+  padding: 8px;
+  border-radius: 999px;
   transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #2563eb;
+}
+
+.topbar-icon-btn svg {
+  width: 18px;
+  height: 18px;
 }
 
 .topbar-icon-btn:hover {
-  background: #f3f4f6;
+  background: #dbeafe;
+  transform: translateY(-1px);
 }
 
 .avatar-btn {
   background: none;
-  border: none;
-  width: 36px;
-  height: 36px;
+  border: 2px solid #e5e7eb;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   padding: 0;
   cursor: pointer;
@@ -190,8 +246,8 @@ export default {
 }
 
 .avatar-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  transform: scale(1.04);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 .avatar-img {
@@ -202,9 +258,9 @@ export default {
 }
 
 .avatar-initials {
-  width: 36px;
-  height: 36px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
   color: #fff;
   border-radius: 50%;
   display: flex;

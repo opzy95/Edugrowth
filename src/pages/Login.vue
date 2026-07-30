@@ -131,42 +131,47 @@ const login = async () => {
     const response = await loginUser({
       email: email.value.trim(),
       password: password.value,
-    })  
+    })
 
-    persistAuthToken(response?.data)
+    persistAuthToken(response.data)
 
-    const user = response?.data?.user
+    const user = response.data.user
 
     if (user) {
       localStorage.setItem('user', JSON.stringify(user))
     }
 
-    const role = normalizeRole(user?.role || user?.user_type || response?.data?.role || response?.data?.user?.role)
-    const isVerified = isTutorApproved(user, response?.data)
+    const role = normalizeRole(user?.role || response?.data?.role)
     const isAdmin = ['admin', 'administrator', 'superadmin', 'super_admin', 'staff'].includes(role)
+    const isApproved = [user?.is_approved, user?.approved, user?.verified, user?.is_verified, response?.data?.is_approved, response?.data?.approved, response?.data?.verified].some((value) => value === true || value === 1 || value === '1')
 
-    if (role === 'tutor' && !isVerified) {
-      successMessage.value = 'Your tutor account is pending approval from the admin.'
-      return
+    if (role === 'tutor' && !isApproved) {
+      successMessage.value = 'Your account is pending approval. Please complete your settings so the admin can review and approve your registration.'
+    } else {
+      successMessage.value = response?.data?.message || 'Login successful.'
     }
 
-    successMessage.value = response?.data?.message || 'Login successful.'
+    const redirectDelay = role === 'tutor' && !isApproved ? 3000 : 600
 
     setTimeout(() => {
       if (role === 'tutor') {
-        router.push('/tutor')
+        router.replace(isApproved ? '/tutor' : '/tutor/settings')
       } else if (isAdmin) {
-        router.push('/admin')
+        router.replace('/admin')
       } else {
-        router.push('/student')
+        router.replace('/student')
       }
-    }, 800)
+    }, redirectDelay)
+
   } catch (error) {
-    errorMessage.value = error?.response?.data?.message || error?.response?.data?.error || 'Login failed. Please try again.'
+    errorMessage.value =
+      error?.response?.data?.message ||
+      'Login failed. Please try again.'
   } finally {
     isSubmitting.value = false
   }
 }
+
 </script>
 
 <style scoped>

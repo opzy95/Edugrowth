@@ -8,18 +8,16 @@
       <button class="icon-btn" title="Notifications">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       </button>
-      <button class="icon-btn" title="Settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
-      </button>
-      <button class="avatar-sm" @click="goToProfile" :title="`${studentName}`" style="cursor: pointer;">
-        <img :src="studentAvatar" :alt="studentName" />
+      <button class="avatar-sm" @click="goToProfile" :title="studentName" style="cursor: pointer;">
+        <img v-if="studentAvatar" :src="studentAvatar" :alt="studentName" />
+        <span v-else class="avatar-fallback">{{ studentInitials }}</span>
       </button>
     </div>
   </header>
 </template>
 
 <script>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { getStudentProfile } from '../../../services/studentprofileservice.js'
 
@@ -28,16 +26,30 @@ export default {
   setup() {
     const router = useRouter()
     const studentName = ref('Student')
-    const studentAvatar = ref('https://i.pravatar.cc/120?img=11')
+    const studentAvatar = ref('')
     const loading = ref(true)
+
+    const studentInitials = computed(() => {
+      const name = studentName.value.trim()
+      if (!name) return 'S'
+
+      const parts = name.split(/\s+/).filter(Boolean)
+      if (parts.length === 1) {
+        return parts[0].slice(0, 2).toUpperCase()
+      }
+
+      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+    })
 
     const loadStudentData = async () => {
       try {
         const result = await getStudentProfile()
         if (result.success && result.data) {
           const data = result.data
-          studentName.value = `${data.first_name || ''} ${data.last_name || ''}`.trim() || data.name || 'Student'
-          studentAvatar.value = data.avatar_url || 'https://i.pravatar.cc/120?img=11'
+          const name = `${data.first_name || ''} ${data.last_name || ''}`.trim() || data.name || 'Student'
+
+          studentName.value = name
+          studentAvatar.value = data.avatar_url || ''
           console.log('[StudentTopbar] Data loaded:', { studentName: studentName.value, studentAvatar: studentAvatar.value })
         }
         loading.value = false
@@ -58,6 +70,7 @@ export default {
     return {
       studentName,
       studentAvatar,
+      studentInitials,
       loading,
       goToProfile,
     }
@@ -159,5 +172,18 @@ export default {
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
+}
+
+.avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-weight: 700;
+  color: #0f172a;
+  background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
+  font-size: 13px;
+  text-transform: uppercase;
 }
 </style>

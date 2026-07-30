@@ -55,13 +55,6 @@
       <!-- Page Content -->
       <div class="page-content">
 
-        <div class="page-header">
-          <h2 class="page-title">Settings</h2>
-          <p class="page-sub">Manage your account preferences, security, and notification settings.</p>
-        </div>
-
-        <div class="settings-layout">
-
           <!-- Tab Nav -->
           <nav class="settings-tabs">
             <button
@@ -74,6 +67,13 @@
               {{ tab.label }}
             </button>
           </nav>
+
+        <div class="page-header">
+          <h2 class="page-title">Settings</h2>
+          <p class="page-sub">Manage your account preferences, security, and notification settings.</p>
+        </div>
+
+        <div class="settings-layout">
 
           <!-- Panels -->
           <div class="settings-panels">
@@ -90,11 +90,15 @@
                   <p class="st-section-label">Profile Photo</p>
                   <div class="st-avatar-row">
                     <div class="st-avatar-wrap" @click="$refs.avatarInput.click()" title="Click to change">
+                    <template v-if="avatarPreview || form.avatarUrl">
                       <img :src="avatarPreview || form.avatarUrl" alt="avatar" class="st-avatar-img" />
-                      <div class="st-avatar-overlay">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    </template>
+                    <template v-else>
+                      <div class="st-avatar-placeholder">
+                        <span>{{ avatarInitials }}</span>
                       </div>
-                    </div>
+                    </template>
+                  </div>
                     <input type="file" ref="avatarInput" accept="image/*" style="display:none" @change="onAvatarChange" />
                     <p class="st-avatar-hint">Click to upload. JPG, PNG, max 5 MB.</p>
                   </div>
@@ -332,7 +336,6 @@
               <div class="settings-card">
                 <h3 class="card-heading">📋 Verification Status</h3>
                 <div :class="['verification-status-banner', verificationClass]">
-                  <div class="status-icon">{{ statusIcon }}</div>
                   <div class="status-info">
                     <p class="status-title">{{ verificationTitle }}</p>
                     <p class="status-desc">{{ verificationDesc }}</p>
@@ -346,7 +349,7 @@
 
               <!-- Document Upload Section -->
               <div class="settings-card">
-                <h3 class="card-heading">📤 Upload Verification Documents</h3>
+                <h3 class="card-heading">Upload Verification Documents</h3>
                 <p class="card-sub">Upload at least 2 documents (SSCE, NCE, Degree, or Other) to verify your tutor account and unlock all features</p>
                 
                 <div class="doc-upload-grid">
@@ -357,7 +360,6 @@
                     :class="{ 'has-doc': getDocumentStatus(type) }"
                     @click="selectDocType(type)"
                   >
-                    <div class="doc-upload-icon">{{ getDocumentTypeIcon(type) }}</div>
                     <p class="doc-upload-label">{{ type }}</p>
                     <div v-if="getDocumentStatus(type)" 
                          :class="['doc-status-badge', getDocumentStatus(type).toLowerCase()]">
@@ -403,19 +405,19 @@
                               @click="downloadDocument(doc)" 
                               class="action-btn primary" 
                               title="Download approved document">
-                        ⬇️ Download
+                         Download
                       </button>
                       <button v-else-if="doc.status === 'pending'" 
                               @click="deleteDocument(doc.id)" 
                               class="action-btn danger"
                               title="Delete pending document">
-                        🗑️ Delete
+                         Delete
                       </button>
                       <button v-else-if="doc.status === 'rejected'" 
                               @click="selectDocType(doc.document_type)" 
                               class="action-btn warning"
                               title="Reupload rejected document">
-                        🔄 Reupload
+                       Reupload
                       </button>
                     </div>
                   </div>
@@ -438,7 +440,7 @@
               <div v-if="showUploadModal" class="modal-overlay" @click.self="closeUploadModal">
                 <div class="modal-content" @click.stop>
                   <div class="modal-header">
-                    <h4>{{ getDocumentTypeIcon(selectedDocType) }} Upload {{ selectedDocType }}</h4>
+                    <h4>Upload {{ selectedDocType }}</h4>
                     <button class="modal-close" @click="closeUploadModal">✕</button>
                   </div>
                   
@@ -553,7 +555,7 @@ export default {
       submittingDocuments: false,
 
       form: {
-        avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&h=200&fit=crop&crop=face',
+        avatarUrl: null,
         displayName: '',
         firstName: '',
         lastName: '',
@@ -600,6 +602,17 @@ export default {
     };
   },
   computed: {
+    avatarInitials() {
+      const name = `${this.form.firstName || ''} ${this.form.lastName || ''}`.trim() || this.form.displayName || ''
+      const parts = name.split(/\s+/).filter(Boolean)
+      if (parts.length >= 2) {
+        return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase()
+      }
+      if (parts.length === 1) {
+        return parts[0].slice(0, 2).toUpperCase()
+      }
+      return 'TU'
+    },
     verifiedCount() {
       return this.documents.filter(d => d.status === 'approved').length;
     },
@@ -1225,6 +1238,10 @@ export default {
   cursor: pointer;
   flex-shrink: 0;
   border: 3px solid #E5E7EB;
+  background: #F3F4F6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .st-avatar-img {
@@ -1234,18 +1251,20 @@ export default {
   display: block;
 }
 
-.st-avatar-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0,0,0,0.45);
+.st-avatar-placeholder {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0;
-  transition: opacity 0.2s;
+  background: #E5E7EB;
 }
 
-.st-avatar-wrap:hover .st-avatar-overlay { opacity: 1; }
+.st-avatar-placeholder span {
+  font-size: 26px;
+  font-weight: 700;
+  color: #374151;
+}
 
 .st-avatar-hint {
   font-size: 12.5px;
@@ -1758,10 +1777,12 @@ export default {
   border-left-color: #f59e0b;
 }
 
-.verification-status-banner.pending .status-icon {
-  color: #f59e0b;
-  background: rgba(245, 158, 11, 0.1);
-}
+.verification-status-banner.pending .status-title,
+.verification-status-banner.pending .status-desc,
+.verification-status-banner.pending .status-progress,
+.verification-status-banner.pending .progress-count,
+.verification-status-banner.pending .progress-label 
+
 
 .status-icon {
   width: 40px;
@@ -1814,7 +1835,8 @@ export default {
   justify-content: center;
   gap: 10px;
   padding: 20px;
-  border: 2px dashed #d1d5db;
+  border: 1px solid #e5e7eb;
+  border-right: 0;
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s;
@@ -1827,10 +1849,6 @@ export default {
   background: #eff6ff;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
-}
-
-.doc-upload-icon {
-  font-size: 32px;
 }
 
 .doc-upload-label {

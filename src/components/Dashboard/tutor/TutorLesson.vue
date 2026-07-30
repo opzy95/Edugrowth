@@ -32,13 +32,13 @@
         <p class="page-subtitle">Manage your curriculum and track student progress across all modules.</p>
       </div>
       <div class="page-actions">
-        <button class="btn-filter">
+        <!-- <button class="btn-filter">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
           </svg>
           Filter
-        </button>
-        <button @click="openCreateLesson" class="primary-btn btn-lesson">
+        </button> -->
+        <button @click="openCreateLesson" class="primary-btn btn-lesson blue-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;margin-right:6px;">
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="8" x2="12" y2="16" />
@@ -111,7 +111,7 @@
     <!-- Course Modules Section -->
     <div class="section-header">
       <h2 class="section-title">Course Modules</h2>
-      <div class="view-toggle">
+      <!-- <div class="view-toggle">
         <button class="toggle-btn active">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="7" height="7" />
@@ -130,7 +130,7 @@
             <line x1="3" y1="18" x2="3.01" y2="18" />
           </svg>
         </button>
-      </div>
+      </div> -->
     </div>
 
     <!-- Lessons Grid -->
@@ -138,10 +138,7 @@
       <div v-for="lesson in lessons" :key="lesson.id" class="module-card">
         <div class="module-thumb blue" @click="openCourse(lesson)" style="cursor:pointer">
           <span class="module-badge" :class="lesson.status">{{ lesson.status }}</span>
-          <svg class="thumb-play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <circle cx="12" cy="12" r="10"/>
-            <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/>
-          </svg>
+          <span class="thumb-text">View Module</span>
         </div>
 
         <div class="module-body">
@@ -149,8 +146,8 @@
           <h3 class="module-name">{{ lesson.title }}</h3>
           <div class="module-meta">
             <span class="meta-item">📅 {{ lesson.date }}</span>
-            <span class="meta-item">👥 {{ lesson.students_attempted }}/{{ lesson.total_enrolled }} Students</span>
-            <span class="meta-item">📊 Grade: {{ lesson.average_grade }}</span>
+            <!-- <span class="meta-item">👥 {{ lesson.students_attempted }}/{{ lesson.total_enrolled }} Students</span>
+            <span class="meta-item">📊 Grade: {{ lesson.average_grade }}</span> -->
           </div>
 
           <!-- Quiz indicator -->
@@ -162,9 +159,10 @@
           </div>
 
           <div class="module-actions">
-            <button class="btn-icon" @click.stop="editLesson(lesson)" title="Edit">✏️</button>
-            <button class="btn-icon" @click.stop="deleteLesson(lesson.id)" title="Delete">🗑️</button>
-            <button v-if="getQuizArray(lesson).length" class="btn-sm" @click.stop="editQuiz(lesson)">
+            <button class="text-action-btn" @click.stop="openCourse(lesson)">Open</button>
+            <button class="text-action-btn" @click.stop="editLesson(lesson)">Edit</button>
+            <button class="text-action-btn danger" @click.stop="deleteLesson(lesson.id)">Delete</button>
+            <button v-if="getQuizArray(lesson).length" class="text-action-btn quiz" @click.stop="editQuiz(lesson)">
               Edit Quiz
             </button>
           </div>
@@ -177,7 +175,7 @@
       <div class="empty-icon">📚</div>
       <h3>No lessons yet</h3>
       <p>Create your first lesson to get started</p>
-      <button @click="openCreateLesson" class="btn-primary">Create First Lesson</button>
+      <button @click="openCreateLesson" class="btn-primary blue-btn">Create First Lesson</button>
     </div>
     </div>
   </div>
@@ -579,7 +577,7 @@ export default {
 }
 
 .primary-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   color: #fff;
   border: none;
   font-weight: 600;
@@ -587,6 +585,11 @@ export default {
 
 .primary-btn:hover {
   opacity: 0.9;
+}
+
+.blue-btn {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #fff;
 }
 
 .btn-filter svg, .primary-btn svg {
@@ -909,9 +912,7 @@ export default {
 
 .btn-primary {
   padding: 12px 24px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
-  border: none;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
