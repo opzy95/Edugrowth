@@ -21,6 +21,10 @@
         <span class="stat-label">Ended</span>
         <span class="stat-value">{{ endedCount }}</span>
       </div>
+      <div class="stat-card">
+        <span class="stat-label">Cancelled</span>
+        <span class="stat-value cancelled">{{ cancelledCount }}</span>
+      </div>
     </div>
 
     <!-- Create Live Class Modal -->
@@ -88,13 +92,13 @@
       <div
         v-for="liveClass in sortedLiveClasses"
         :key="liveClass.id"
-        :class="['live-class-card', `status-${liveClass.status}`]"
+        :class="['live-class-card', `status-${getClassStatus(liveClass)}`]"
       >
         <div class="card-header">
           <div class="header-info">
             <h3>{{ liveClass.title }}</h3>
-            <span :class="['status-badge', `status-${liveClass.status}`]">
-              {{ formatStatus(liveClass.status) }}
+            <span :class="['status-badge', `status-${getClassStatus(liveClass)}`]">
+              {{ formatStatus(getClassStatus(liveClass)) }}
             </span>
           </div>
         </div>
@@ -119,8 +123,8 @@
         <div class="card-actions">
           <!-- Start Class Button -->
           <button
-            v-if="liveClass.status === 'scheduled'"
-            class="btn btn-success"
+            v-if="getClassStatus(liveClass) === 'scheduled'"
+            class="btn btn-primary"
             @click="startLiveClass(liveClass)"
             :disabled="isLoading"
           >
@@ -129,7 +133,7 @@
 
           <!-- Join Class Button (Live) -->
           <button
-            v-if="liveClass.status === 'live'"
+            v-if="getClassStatus(liveClass) === 'live'"
             class="btn btn-info"
             @click="joinMeeting(liveClass)"
           >
@@ -138,7 +142,7 @@
 
           <!-- End Class Button -->
           <button
-            v-if="liveClass.status === 'live'"
+            v-if="getClassStatus(liveClass) === 'live'"
             class="btn btn-danger"
             @click="endLiveClass(liveClass)"
             :disabled="isLoading"
@@ -148,21 +152,21 @@
 
           <!-- View Attendance -->
           <button
-            v-if="liveClass.status === 'live' || liveClass.status === 'ended'"
+            v-if="['live','ended'].includes(getClassStatus(liveClass))"
             class="btn btn-secondary"
             @click="viewAttendance(liveClass)"
           >
             <i class="fas fa-users"></i> Attendance
           </button>
 
-          <!-- Delete Button -->
+          <!-- Cancel Button -->
           <button
-            v-if="liveClass.status === 'scheduled'"
+            v-if="getClassStatus(liveClass) === 'scheduled'"
             class="btn btn-outline-danger"
             @click="deleteLiveClass(liveClass)"
             :disabled="isLoading"
           >
-            <i class="fas fa-trash"></i> Delete
+            <i class="fas fa-times"></i> Cancel
           </button>
         </div>
       </div>
@@ -172,29 +176,47 @@
     <div v-if="showAttendanceModal" class="modal-overlay" @click.self="showAttendanceModal = false">
       <div class="modal-content modal-lg">
         <div class="modal-header">
-          <h2>Attendance - {{ selectedLiveClass?.course.title }}</h2>
+          <h2>Attendance - {{ attendanceTitle || selectedLiveClass?.title }}</h2>
           <button class="close-btn" @click="showAttendanceModal = false">&times;</button>
         </div>
         <div class="modal-body">
+          <div class="attendance-summary" v-if="attendanceSummary">
+            <p><strong>Class:</strong> {{ attendanceTitle }}</p>
+            <p><strong>Total Students:</strong> {{ attendanceSummary.total_students }}</p>
+          </div>
+
           <div v-if="attendanceList.length === 0" class="empty-state">
             <p>No students have joined yet.</p>
           </div>
-          <table v-else class="attendance-table">
-            <thead>
-              <tr>
-                <th>Student Name</th>
-                <th>Joined At</th>
-                <th>Duration (minutes)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(record, index) in attendanceList" :key="index">
-                <td>{{ record.student.name }}</td>
-                <td>{{ formatTime(record.joined_at) }}</td>
-                <td>{{ record.left_at ? calculateDuration(record.joined_at, record.left_at) : 'Still in class' }}</td>
-              </tr>
-            </tbody>
-          </table>
+
+          <div v-else class="attendance-list">
+            <div v-for="(record, index) in attendanceList" :key="index" class="attendance-card">
+              <div class="attendance-main">
+                <div>
+                  <h4>{{ record.student_name || record.student?.name || 'Unknown student' }}</h4>
+                  <p class="attendance-email" v-if="record.student_email || record.student?.email">
+                    {{ record.student_email || record.student?.email }}
+                  </p>
+                </div>
+                <span :class="['status-pill', record.status || 'unknown']">{{ formatAttendanceStatus(record.status) }}</span>
+              </div>
+
+              <div class="attendance-meta">
+                <div>
+                  <strong>Joined:</strong>
+                  <span>{{ formatDateTime(record.joined_at) }}</span>
+                </div>
+                <div>
+                  <strong>Left:</strong>
+                  <span>{{ record.left_at ? formatDateTime(record.left_at) : 'Still in class' }}</span>
+                </div>
+                <div>
+                  <strong>Duration:</strong>
+                  <span>{{ getAttendanceDuration(record) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -216,6 +238,8 @@ export default {
       showAttendanceModal: false,
       selectedLiveClass: null,
       attendanceList: [],
+      attendanceSummary: null,
+      attendanceTitle: '',
       isLoading: false,
       isSubmitting: false,
       form: {
@@ -228,20 +252,25 @@ export default {
   },
   computed: {
     scheduledCount() {
-      return this.liveClasses.filter(lc => lc.status === 'scheduled').length;
+      return this.liveClasses.filter(lc => this.getClassStatus(lc) === 'scheduled').length;
     },
     liveCount() {
-      return this.liveClasses.filter(lc => lc.status === 'live').length;
+      return this.liveClasses.filter(lc => this.getClassStatus(lc) === 'live').length;
     },
     endedCount() {
-      return this.liveClasses.filter(lc => lc.status === 'ended').length;
+      return this.liveClasses.filter(lc => this.getClassStatus(lc) === 'ended').length;
+    },
+    cancelledCount() {
+      return this.liveClasses.filter(lc => this.getClassStatus(lc) === 'cancelled').length;
     },
     sortedLiveClasses() {
       return [...this.liveClasses].sort((a, b) => {
-        // Live classes first, then scheduled, then ended
-        const statusOrder = { live: 0, scheduled: 1, ended: 2 };
-        if (statusOrder[a.status] !== statusOrder[b.status]) {
-          return statusOrder[a.status] - statusOrder[b.status];
+        // Live classes first, then scheduled, then ended, then cancelled
+        const statusOrder = { live: 0, scheduled: 1, ended: 2, cancelled: 3 };
+        const statusA = this.getClassStatus(a);
+        const statusB = this.getClassStatus(b);
+        if (statusOrder[statusA] !== statusOrder[statusB]) {
+          return statusOrder[statusA] - statusOrder[statusB];
         }
         // Within same status, sort by date
         return new Date(b.start_time) - new Date(a.start_time);
@@ -343,7 +372,16 @@ export default {
     async viewAttendance(liveClass) {
       try {
         this.selectedLiveClass = liveClass;
-        this.attendanceList = await liveClassService.getAttendance(liveClass.id);
+        this.attendanceSummary = null;
+        this.attendanceTitle = '';
+        this.attendanceList = [];
+
+        const response = await liveClassService.getAttendance(liveClass.id);
+        const payload = response?.data || response;
+
+        this.attendanceSummary = payload?.data ? { total_students: payload.total_students, class_title: payload.class_title } : null;
+        this.attendanceTitle = payload?.class_title || liveClass.title || '';
+        this.attendanceList = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
         this.showAttendanceModal = true;
       } catch (error) {
         console.error('Error fetching attendance:', error);
@@ -363,13 +401,70 @@ export default {
       console.log('[TutorLiveClasses] Opening meeting:', meetingUrl);
       window.open(meetingUrl, '_blank', 'width=1200,height=700');
     },
+    getClassStatus(liveClass) {
+      const candidates = [
+        liveClass?.status,
+        liveClass?.state,
+        liveClass?.class_status,
+        liveClass?.live_class_status,
+        liveClass?.lesson_status,
+        liveClass?.type,
+        liveClass?.status_name,
+        liveClass?.state_name,
+      ];
+
+      const rawStatus = candidates
+        .filter(Boolean)
+        .map(value => String(value).trim().toLowerCase())
+        .find(Boolean) || '';
+
+      const isCancelled = [
+        liveClass?.is_cancelled,
+        liveClass?.is_canceled,
+        liveClass?.cancelled,
+        liveClass?.canceled,
+        liveClass?.isCancelled,
+        liveClass?.isCanceled,
+        liveClass?.cancelled_at,
+        liveClass?.canceled_at,
+      ].some(value => {
+        if (value === true || value === 1 || value === '1' || value === 'true' || value === 'yes') return true;
+        if (typeof value === 'string' && /cancel|canceled|cancelled/i.test(value)) return true;
+        return false;
+      });
+
+      if (isCancelled) return 'cancelled';
+
+      const statusMap = {
+        upcoming: 'scheduled',
+        scheduled: 'scheduled',
+        pending: 'scheduled',
+        started: 'live',
+        live: 'live',
+        active: 'live',
+        ongoing: 'live',
+        ended: 'ended',
+        completed: 'ended',
+        done: 'ended',
+        cancelled: 'cancelled',
+        canceled: 'cancelled',
+        cancel: 'cancelled',
+        aborted: 'cancelled',
+        closed: 'cancelled',
+      };
+
+      return statusMap[rawStatus] || rawStatus || 'scheduled';
+    },
     formatStatus(status) {
+      const normalizedStatus = String(status || '').trim().toLowerCase();
       const statusMap = {
         scheduled: 'Scheduled',
         live: 'Live',
         ended: 'Ended',
+        cancelled: 'Cancelled',
+        canceled: 'Cancelled',
       };
-      return statusMap[status] || status;
+      return statusMap[normalizedStatus] || status || 'Unknown';
     },
     formatDate(dateString) {
       return dayjs(dateString).format('DD MMM YYYY');
@@ -377,10 +472,29 @@ export default {
     formatTime(dateString) {
       return dayjs(dateString).format('hh:mm A');
     },
+    formatDateTime(dateString) {
+      if (!dateString) return 'N/A';
+      return dayjs(dateString).format('DD MMM YYYY, hh:mm A');
+    },
     calculateDuration(joinedAt, leftAt) {
       const start = dayjs(joinedAt);
       const end = dayjs(leftAt);
       return end.diff(start, 'minute');
+    },
+    getAttendanceDuration(record) {
+      if (record.duration_minutes !== undefined && record.duration_minutes !== null) {
+        return `${record.duration_minutes} mins`;
+      }
+
+      if (record.left_at) {
+        return `${this.calculateDuration(record.joined_at, record.left_at)} mins`;
+      }
+
+      return 'Still in class';
+    },
+    formatAttendanceStatus(status) {
+      if (!status) return 'Unknown';
+      return status.charAt(0).toUpperCase() + status.slice(1);
     },
     resetForm() {
       this.form = {

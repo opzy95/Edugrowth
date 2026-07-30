@@ -1,11 +1,120 @@
 import api from '../axios.js';
 
 export default {
+  normalizeLiveClass(liveClass) {
+    if (!liveClass || typeof liveClass !== 'object') return liveClass;
+
+    const normalized = { ...liveClass };
+    const cancellationFlags = [
+      normalized.is_cancelled,
+      normalized.is_canceled,
+      normalized.cancelled,
+      normalized.canceled,
+      normalized.isCancelled,
+      normalized.isCanceled,
+      normalized.cancelled_at,
+      normalized.canceled_at,
+    ];
+
+    const isCancelled = cancellationFlags.some(value => {
+      if (value === true || value === 1 || value === '1' || value === 'true' || value === 'yes') return true;
+      if (typeof value === 'string' && /cancel|canceled|cancelled/i.test(value)) return true;
+      return false;
+    });
+
+    const candidates = [
+      normalized.status,
+      normalized.state,
+      normalized.class_status,
+      normalized.live_class_status,
+      normalized.lesson_status,
+      normalized.type,
+      normalized.status_name,
+      normalized.state_name,
+    ];
+
+    const rawStatus = candidates
+      .filter(Boolean)
+      .map(value => String(value).trim().toLowerCase())
+      .find(Boolean) || '';
+
+    const statusMap = {
+      upcoming: 'scheduled',
+      scheduled: 'scheduled',
+      pending: 'scheduled',
+      started: 'live',
+      live: 'live',
+      active: 'live',
+      ongoing: 'live',
+      ended: 'ended',
+      completed: 'ended',
+      done: 'ended',
+      cancelled: 'cancelled',
+      canceled: 'cancelled',
+      cancel: 'cancelled',
+      cancelled_class: 'cancelled',
+      canceled_class: 'cancelled',
+      cancelledclass: 'cancelled',
+      canceledclass: 'cancelled',
+      aborted: 'cancelled',
+      closed: 'cancelled',
+    };
+
+    normalized.status = isCancelled ? 'cancelled' : (statusMap[rawStatus] || rawStatus || 'scheduled');
+    normalized.start_time = normalized.start_time || normalized.startAt || normalized.starts_at || normalized.scheduled_at || '';
+
+    return normalized;
+  },
+
+  normalizeLiveClassesResponse(payload) {
+    if (Array.isArray(payload)) {
+      return payload.map(item => this.normalizeLiveClass(item));
+    }
+
+    if (Array.isArray(payload?.data)) {
+      return payload.data.map(item => this.normalizeLiveClass(item));
+    }
+
+    if (Array.isArray(payload?.data?.data)) {
+      return payload.data.data.map(item => this.normalizeLiveClass(item));
+    }
+
+    if (Array.isArray(payload?.live_classes)) {
+      return payload.live_classes.map(item => this.normalizeLiveClass(item));
+    }
+
+    if (Array.isArray(payload?.classes)) {
+      return payload.classes.map(item => this.normalizeLiveClass(item));
+    }
+
+    if (Array.isArray(payload?.items)) {
+      return payload.items.map(item => this.normalizeLiveClass(item));
+    }
+
+    if (payload?.data && typeof payload.data === 'object') {
+      const nested = payload.data;
+      if (Array.isArray(nested?.data)) {
+        return nested.data.map(item => this.normalizeLiveClass(item));
+      }
+      if (Array.isArray(nested?.live_classes)) {
+        return nested.live_classes.map(item => this.normalizeLiveClass(item));
+      }
+      if (Array.isArray(nested?.classes)) {
+        return nested.classes.map(item => this.normalizeLiveClass(item));
+      }
+      if (Array.isArray(nested?.items)) {
+        return nested.items.map(item => this.normalizeLiveClass(item));
+      }
+    }
+
+    return [];
+  },
+
   // Tutor endpoints
   getTutorLiveClasses() {
     return api.get('/tutor/live-classes').then(response => {
-      // Handle wrapped response: { message: "...", data: [...] }
-      return response.data?.data || response.data;
+      const payload = response.data ?? response;
+      return this.normalizeLiveClassesResponse(payload);
     });
   },
 
@@ -42,15 +151,8 @@ export default {
   // Student endpoints
   getStudentLiveClasses() {
     return api.get('/live-classes').then(response => {
-      console.log('[LiveClassService] Raw response:', response);
-      console.log('[LiveClassService] response.data:', response.data);
-      
-      // The API returns: { message: "...", data: [...] }
-      // So response.data.data should be the array
-      const result = response.data?.data || response.data;
-      console.log('[LiveClassService] Extracted result:', result);
-      
-      return result;
+      const payload = response.data ?? response;
+      return this.normalizeLiveClassesResponse(payload);
     });
   },
 
