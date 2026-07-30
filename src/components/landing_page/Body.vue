@@ -171,7 +171,7 @@ const testimonials = [
           <li v-for="benefit in benefits" :key="benefit">{{ benefit }}</li>
         </ul>
 
-        <router-link class="button button--mint" to="/register">Apply Now</router-link>
+        <router-link class="button button--primary" to="/register">Apply Now</router-link>
       </div>
 
       <div class="tutor-section__media">
@@ -208,7 +208,7 @@ const testimonials = [
       <p>
         Join thousands of students achieving their best grades yet. Sign up now and get your first session with 50% off.
       </p>
-      <router-link class="button button--green" to="/register">Sign Up Today</router-link>
+      <router-link class="button button--primary" to="/register">Sign Up Today</router-link>
     </section>
   </main>
 </template>

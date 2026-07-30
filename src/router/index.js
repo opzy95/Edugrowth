@@ -71,10 +71,11 @@ const isTutor = (user) => {
   )
 }
 
-const isTutorApproved = () => {
-  const user = getStoredUser()
+const isTruthy = (value) => value === true || value === 1 || value === '1'
+
+const isTutorApproved = (user = getStoredUser()) => {
   const flags = [user?.is_approved, user?.approved, user?.verified, user?.is_verified]
-  return flags.some((value) => value === true || value === 1 || value === '1')
+  return flags.some(isTruthy)
 }
 
 const isAdminUser = (user) => {
@@ -95,7 +96,7 @@ const routes = [
     path: '/admin',
     component: AdminLayout,
     beforeEnter: (to, from) => {
-      if (isAdminUser()) {
+      if (isAdminUser(getStoredUser())) {
         return true
       }
       return '/login'
@@ -134,7 +135,7 @@ const routes = [
     name: 'AdminTutorDetails',
     component: AdminTutorDetails,
     beforeEnter: (to, from) => {
-      if (isAdminUser()) {
+      if (isAdminUser(getStoredUser())) {
         return true
       }
       return '/login'
@@ -145,7 +146,7 @@ const routes = [
     name: 'AdminStudentDetails',
     component: AdminStudentDetails,
     beforeEnter: (to, from) => {
-      if (isAdminUser()) {
+      if (isAdminUser(getStoredUser())) {
         return true
       }
       return '/login'
@@ -155,7 +156,7 @@ const routes = [
     path: '/tutor',
     component: TutorLayout,
     beforeEnter: (to, from) => {
-      if (isTutor()) {
+      if (isTutor(getStoredUser())) {
         return true
       }
       return '/login'
@@ -256,12 +257,19 @@ router.beforeEach(async (to) => {
   }
 
   if (to.path.startsWith('/admin') && !isAdminUser(user)) {
-  return '/login'
-}
+    return '/login'
+  }
 
-  if (to.path.startsWith('/tutor') && !isTutor(user)) {
-  return '/login'
-}
+  if (to.path.startsWith('/tutor')) {
+    if (!isTutor(user)) {
+      return '/login'
+    }
+
+    if (!isTutorApproved(user) && !to.path.startsWith('/tutor/settings')) {
+      return '/tutor/settings'
+    }
+  }
+
   return true
 })
 

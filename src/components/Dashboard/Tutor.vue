@@ -176,30 +176,33 @@ export default {
       this.isLoading = true
       try {
         console.log('[TutorDashboard] Loading dashboard data...')
-        
-        // Get all courses
+
         const coursesResult = await getCourses()
-        if (!coursesResult.success || !coursesResult.data) {
-          console.log('[TutorDashboard] No courses found')
-          this.isLoading = false
+        const courses = Array.isArray(coursesResult?.data) ? coursesResult.data : []
+
+        if (!coursesResult?.success || courses.length === 0) {
+          console.log('[TutorDashboard] No courses found, showing empty dashboard state')
+          this.totalStudents = 0
+          this.totalLessons = 0
+          this.upcomingLessons = []
+          this.recentActivity = []
+          this.awaitingResponse = 0
           return
         }
 
-        const courses = coursesResult.data
         console.log(`[TutorDashboard] ✓ Found ${courses.length} courses`)
 
         let totalLessons = 0
         let allLessons = []
         let totalStudents = 0
 
-        // Load lessons for each course
         for (const course of courses) {
           try {
             console.log(`[TutorDashboard] Loading lessons for course: ${course.id}`)
             const lessonsResult = await getLessonsByCourse(course.id)
-            
-            if (lessonsResult.success && lessonsResult.data && lessonsResult.data.length > 0) {
-              const courseLessons = lessonsResult.data.map(lesson => ({
+
+            if (lessonsResult?.success && Array.isArray(lessonsResult.data) && lessonsResult.data.length > 0) {
+              const courseLessons = lessonsResult.data.map((lesson) => ({
                 id: lesson.id,
                 title: lesson.title,
                 description: lesson.description || '',
@@ -209,19 +212,20 @@ export default {
               }))
               allLessons = allLessons.concat(courseLessons)
               totalLessons += lessonsResult.data.length
-              console.log(`[TutorDashboard] ✓ Course "${course.title}": ${lessonsResult.data.length} lessons`)
+              console.log(`[TutorDashboard] ✓ Course "${course.title || course.name || course.id}": ${lessonsResult.data.length} lessons`)
             }
-            
+
             totalStudents += (course.students_count || course.enrollment_count || 0)
           } catch (error) {
             console.warn(`[TutorDashboard] Error loading course ${course.id}:`, error?.message)
           }
         }
 
-        // Update component data
         this.totalStudents = totalStudents
         this.totalLessons = totalLessons
         this.upcomingLessons = allLessons.slice(0, 5)
+        this.recentActivity = []
+        this.awaitingResponse = 0
 
         console.log('[TutorDashboard] ✓ Dashboard loaded:', {
           students: this.totalStudents,
@@ -230,6 +234,11 @@ export default {
         })
       } catch (error) {
         console.error('[TutorDashboard] Error loading dashboard:', error)
+        this.totalStudents = 0
+        this.totalLessons = 0
+        this.upcomingLessons = []
+        this.recentActivity = []
+        this.awaitingResponse = 0
       } finally {
         this.isLoading = false
       }

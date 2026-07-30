@@ -76,6 +76,8 @@ const successMessage = ref('')
 
 const normalizeRole = (value) => String(value || '').trim().toLowerCase()
 
+const isTruthy = (value) => value === true || value === 1 || value === '1'
+
 const isTutorApproved = (user, payload = {}) => {
   const flags = [
     user?.is_verified,
@@ -91,7 +93,7 @@ const isTutorApproved = (user, payload = {}) => {
     payload?.user?.approved,
     payload?.user?.verified,
   ]
-  const isApproved = flags.some((value) => value === true)
+  const isApproved = flags.some(isTruthy)
   const status = normalizeRole(
     user?.status ||
       user?.account_status ||
@@ -143,7 +145,7 @@ const login = async () => {
 
     const role = normalizeRole(user?.role || response?.data?.role)
     const isAdmin = ['admin', 'administrator', 'superadmin', 'super_admin', 'staff'].includes(role)
-    const isApproved = [user?.is_approved, user?.approved, user?.verified, user?.is_verified, response?.data?.is_approved, response?.data?.approved, response?.data?.verified].some((value) => value === true || value === 1 || value === '1')
+    const isApproved = isTutorApproved(user, response.data)
 
     if (role === 'tutor' && !isApproved) {
       successMessage.value = 'Your account is pending approval. Please complete your settings so the admin can review and approve your registration.'
