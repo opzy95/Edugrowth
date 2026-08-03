@@ -108,12 +108,12 @@
             style="cursor:pointer"
           >
             <div class="thread-avatar">
-              <img v-if="thread.avatar" :src="thread.avatar" :alt="thread.author" />
-              <div v-else class="thread-avatar-fallback">
-                {{ thread.author ? thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
+                <img v-if="thread.avatar && !thread._avatarBroken" :src="thread.avatar" :alt="thread.author" @error="handleThreadAvatarError(thread)" />
+                <div v-else class="thread-avatar-fallback">
+                  {{ thread.author ? thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
+                </div>
+                <span v-if="thread.online" class="online-dot"></span>
               </div>
-              <span v-if="thread.online" class="online-dot"></span>
-            </div>
             <div class="thread-body">
               <div class="thread-meta">
                 <span :class="['subject-tag', thread.subjectColor]">{{ thread.subject }}</span>
@@ -123,8 +123,7 @@
               <p class="thread-preview">{{ thread.preview }}</p>
             </div>
             <div class="thread-right">
-              <span :class="['thread-badge', thread.badgeClass]">
-                <span v-if="thread.badgeIcon" class="badge-dot">!</span>
+              <span v-if="thread.badge && thread.badge !== 'New Activity'" :class="['thread-badge', thread.badgeClass]">
                 {{ thread.badge }}
               </span>
               <div class="thread-stats">
@@ -193,7 +192,7 @@
           <h4>Top Student Peers</h4>
           <div class="peers-list">
             <div v-for="(peer, i) in topPeers" :key="i" class="peer-item">
-              <img :src="peer.avatar" :alt="peer.name" class="peer-avatar" />
+              <img :src="peer.avatar" :alt="peer.name" class="peer-avatar" @error="peer.avatar = ''" />
               <div class="peer-info">
                 <p class="peer-name">{{ peer.name }}</p>
                 <div class="peer-bar-wrap">
@@ -350,6 +349,15 @@ export default {
   },
 
   methods: {
+    handleThreadAvatarError(thread) {
+      // mark avatar as broken so template falls back to initials
+      try {
+        thread.avatar = ''
+        thread._avatarBroken = true
+      } catch (e) {
+        console.warn('[TutorDiscussion] Failed to set avatar fallback', e)
+      }
+    },
     async checkVerificationStatus() {
       this.isLoadingProfile = true
       try {
@@ -553,6 +561,9 @@ export default {
     async openThread(thread) {
       try {
         console.log('[TutorDiscussion] Opening thread', thread.id)
+        if (thread) {
+          thread._avatarBroken = false
+        }
         // Use the thread data we already have from getTutorDiscussions
         // No need to fetch it again - it's already complete with all replies
         this.activeThread = thread

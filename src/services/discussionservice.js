@@ -1,4 +1,5 @@
 import api from '../axios.js';
+import { normalizeAvatarUrl, buildAvatarUrl } from '../utils/urlHelpers.js';
 
 const resolveCandidateName = (source) => {
   if (!source) return null;
@@ -30,7 +31,7 @@ const resolveEntityName = (entity, fallback = 'Unknown') => {
 
 const resolveEntityAvatar = (entity, fallback = '') => {
   if (!entity) return fallback;
-  if (typeof entity === 'string') return entity;
+  if (typeof entity === 'string') return normalizeAvatarUrl(entity);
 
   const nestedSources = [
     entity,
@@ -44,9 +45,72 @@ const resolveEntityAvatar = (entity, fallback = '') => {
 
   for (const source of nestedSources) {
     if (!source) continue;
-    if (typeof source === 'string') return source;
-    const candidate = source.avatar_url || source.avatar || source.profile_image || source.image_url || source.photo || source.picture || source.asked_avatar || source.author_avatar || source.tutor_avatar || source.user_avatar || source.reply_avatar || source.replied_avatar || source.answer_avatar || source.author_image || source.author_photo;
-    if (candidate) return candidate;
+    if (typeof source === 'string') return normalizeAvatarUrl(source);
+    const candidate = source.avatar_url || source.avatar || source.profile_image || source.profile_picture || source.profile_pic || source.image_url || source.image || source.photo_url || source.photo || source.picture || source.picture_url || source.asked_avatar || source.author_avatar || source.tutor_avatar || source.user_avatar || source.reply_avatar || source.replied_avatar || source.answer_avatar || source.author_image || source.author_photo;
+    if (candidate) {
+      if (typeof candidate === 'string') {
+        return candidate.startsWith('http') ? normalizeAvatarUrl(candidate) : buildAvatarUrl(candidate);
+      }
+      return normalizeAvatarUrl(String(candidate));
+    }
+  }
+
+  return fallback;
+};
+
+const normalizeRoleValue = (value, fallback = 'student') => {
+  if (value === null || value === undefined || value === '') return fallback;
+  if (typeof value === 'boolean') return value ? 'tutor' : 'student';
+
+  const role = String(value).trim().toLowerCase();
+  if (['tutor', 'teacher', 'instructor', 'lecturer', 'staff', 'admin', 'moderator'].includes(role)) return 'tutor';
+  if (['student', 'learner', 'member', 'user', 'participant'].includes(role)) return 'student';
+  if (role.includes('tutor') || role.includes('teacher') || role.includes('instructor')) return 'tutor';
+  if (role.includes('student') || role.includes('learner')) return 'student';
+  return fallback;
+};
+
+const resolveEntityRole = (entity, fallback = 'student') => {
+  if (!entity) return fallback;
+  const nestedSources = [
+    entity,
+    entity.user,
+    entity.asked_by,
+    entity.replied_by,
+    entity.answer_author,
+    entity.created_by,
+    entity.author,
+  ];
+
+  for (const source of nestedSources) {
+    if (!source || typeof source === 'string') continue;
+
+    const candidates = [
+      source.role,
+      source.author_role,
+      source.asked_role,
+      source.replied_role,
+      source.answer_role,
+      source.comment_role,
+      source.created_role,
+      source.user_role,
+      source.user?.role,
+      source.user_type,
+      source.user?.user_type,
+      source.type,
+      source.account_type,
+      source.user?.type,
+      source.is_tutor ? 'tutor' : null,
+      source.isTutor ? 'tutor' : null,
+      source.user?.is_tutor ? 'tutor' : null,
+      source.user?.isTutor ? 'tutor' : null,
+    ];
+
+    for (const candidate of candidates) {
+      if (candidate === null || candidate === undefined || candidate === '') continue;
+      const normalized = normalizeRoleValue(candidate, fallback);
+      if (normalized !== fallback || candidate === 'tutor' || candidate === 'student') return normalized;
+    }
   }
 
   return fallback;
@@ -55,9 +119,9 @@ const resolveEntityAvatar = (entity, fallback = '') => {
 const normalizeReply = (reply, idx = 0) => {
   const author = resolveEntityName(reply, 'Unknown');
   const avatar = resolveEntityAvatar(reply);
-  const role = reply.replied_role || reply.role || reply.user?.role || reply.answer_role || reply.comment_role || 'student';
+  const role = resolveEntityRole(reply, 'student');
   const text = reply.answer || reply.content || reply.text || reply.comment || '';
-  const timeValue = reply.created_at || reply.created_at_at || reply.timestamp;
+  const timeValue = reply.created_at || reply.created_at_at || reply.timestamp || reply.time;
 
   return {
     id: reply.id || reply.reply_id || reply.comment_id || idx + 1,
@@ -66,6 +130,7 @@ const normalizeReply = (reply, idx = 0) => {
     role: role === 'tutor' ? 'tutor' : 'student',
     avatar,
     text,
+    created_at: timeValue || null,
     time: timeValue ? formatTime(timeValue) : 'just now',
     likes: reply.likes || 0,
     pinned: Boolean(reply.pinned),
@@ -89,13 +154,17 @@ const normalizeThread = (threadData) => {
 
   const authorAvatar = resolveEntityAvatar(threadData);
 
+  const threadAuthor = resolveEntityName(threadData, threadData.asked_by || threadData.author || 'Student');
+  const threadRole = resolveEntityRole(threadData, 'student');
+
   return {
     id: threadData.thread_id || threadData.id,
     courseId: threadData.course_id,
     course: threadData.course || {},
     subject: threadData.lesson_title || threadData.subject || 'General',
     subjectColor: 'tag-default',
-    author: resolveEntityName(threadData, threadData.asked_by || threadData.author || 'Student'),
+    author: threadAuthor,
+    role: threadRole === 'tutor' ? 'tutor' : 'student',
     avatar: authorAvatar,
     online: false,
     title: threadData.question || threadData.title || threadData.subject || 'Discussion Thread',
@@ -103,9 +172,11 @@ const normalizeThread = (threadData) => {
     body: threadData.question || threadData.body || threadData.description || '',
     badge: threadData.asked_badge || 'New Activity',
     badgeClass: 'badge-new',
-    badgeIcon: true,
+    badgeIcon: false,
     comments: messages.length,
-    time: threadData.created_at ? formatTime(threadData.created_at) : 'Today',
+    created_at: threadData.created_at || threadData.timestamp || threadData.time || null,
+    _avatarBroken: false,
+    time: threadData.created_at ? formatTime(threadData.created_at) : (threadData.timestamp ? formatTime(threadData.timestamp) : (threadData.time ? formatTime(threadData.time) : 'Today')),
     borderColor: 'border-blue',
     messages: messages,
   };

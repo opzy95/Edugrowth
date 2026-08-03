@@ -106,6 +106,14 @@
         <div class="card-body">
           <div class="class-details">
             <div class="detail-item">
+              <i class="fas fa-book"></i>
+              <span>{{ getCourseTitle(liveClass.course_id) || liveClass.subject || 'Subject not set' }}</span>
+            </div>
+            <div class="detail-item">
+              <i class="fas fa-school"></i>
+              <span>{{ liveClass.class_level || liveClass.grade || 'Class not set' }}</span>
+            </div>
+            <div class="detail-item">
               <i class="fas fa-calendar"></i>
               <span>{{ formatDate(liveClass.start_time) }}</span>
             </div>
@@ -465,6 +473,11 @@ export default {
         canceled: 'Cancelled',
       };
       return statusMap[normalizedStatus] || status || 'Unknown';
+    },
+    getCourseTitle(courseId) {
+      if (!courseId) return '';
+      const course = this.courses.find(item => String(item.id) === String(courseId));
+      return course?.title || course?.name || course?.subject || '';
     },
     formatDate(dateString) {
       return dayjs(dateString).format('DD MMM YYYY');

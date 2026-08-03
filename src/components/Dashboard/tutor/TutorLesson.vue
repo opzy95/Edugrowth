@@ -136,18 +136,17 @@
     <!-- Lessons Grid -->
     <div class="modules-grid">
       <div v-for="lesson in lessons" :key="lesson.id" class="module-card">
-        <div class="module-thumb blue" @click="openCourse(lesson)" style="cursor:pointer">
+        <div class="module-thumb blue compact-thumb" @click="openCourse(lesson)" style="cursor:pointer">
           <span class="module-badge" :class="lesson.status">{{ lesson.status }}</span>
-          <span class="thumb-text">View Module</span>
+          <span class="thumb-text">View Lesson</span>
         </div>
 
         <div class="module-body">
-          <span class="module-subject" :class="lesson.subject">{{ lesson.subject }}</span>
+          <span class="module-subject" :class="lesson.subject">{{ lesson.subject || lesson.course_name || lesson.course || lesson.subject_name || 'No subject set' }}</span>
           <h3 class="module-name">{{ lesson.title }}</h3>
           <div class="module-meta">
-            <span class="meta-item">📅 {{ lesson.date }}</span>
-            <!-- <span class="meta-item">👥 {{ lesson.students_attempted }}/{{ lesson.total_enrolled }} Students</span>
-            <span class="meta-item">📊 Grade: {{ lesson.average_grade }}</span> -->
+            <span class="meta-item">Date: {{ lesson.date || 'No date' }}</span>
+            <span class="meta-item">Class: {{ lesson.grade || lesson.average_grade || 'Not set' }}</span>
           </div>
 
           <!-- Quiz indicator -->
@@ -230,12 +229,13 @@ export default {
       courseModules: [],
     }
   },
-  mounted() {
+  async mounted() {
+    // Ensure subjects are loaded first so lessons can resolve course names
+    await this.loadSubjects()
     this.checkVerificationStatus()
     this.loadStats()
-    this.loadLessons()
-    this.loadSubjects()
-    
+    await this.loadLessons()
+
     // Listen for verification status refresh when returning from settings
     window.addEventListener('refresh-verification', this.handleVerificationRefresh)
   },
@@ -330,6 +330,10 @@ export default {
     },
     async loadLessons() {
       try {
+        // If subjects not loaded yet, load them so we can resolve course names
+        if (!Array.isArray(this.subjects) || this.subjects.length === 0) {
+          await this.loadSubjects()
+        }
         console.log('[TutorLesson] Loading lessons from /tutor/lessons...')
         const response = await api.get('/tutor/lessons')
         
@@ -351,11 +355,28 @@ export default {
             ? lesson.questions
             : (lesson.quiz && Array.isArray(lesson.quiz.questions) ? lesson.quiz.questions : [])
 
+          // Resolve course/subject name from alternate fields or from this.subjects (lookup by id)
+          let resolvedName = lesson.course_name || lesson.course || lesson.subject_name || lesson.subject || null
+          if (!resolvedName && Array.isArray(this.subjects) && this.subjects.length) {
+            const lookupId = lesson.course_id || lesson.subject_id || lesson.courseId || lesson.subjectId || null
+            if (lookupId != null) {
+              const found = this.subjects.find(s => String(s.id) === String(lookupId) || String(s.course_id) === String(lookupId) || String(s.subject_id) === String(lookupId))
+              if (found) resolvedName = found.title || found.name || found.course_name || found.subject_name || null
+            }
+          }
+
+          // Ensure lesson exposes a sensible `subject` and `course_name` for the template
+          if (resolvedName) {
+            lesson.course_name = lesson.course_name || resolvedName
+            lesson.subject = lesson.subject || resolvedName
+          }
+
           return {
             ...lesson,
-            date: lesson.date || lesson.created_at ? new Date(lesson.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Today',
+            date: (lesson.date || lesson.created_at) ? new Date(lesson.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Today',
             students: lesson.students || lesson.student_count || 0,
             quiz: questions.length ? questions : quiz,
+            grade: lesson.grade || lesson.average_grade || 'N/A',
             average_grade: lesson.grade || lesson.average_grade || 'N/A'
           }
         })
@@ -1040,5 +1061,68 @@ export default {
   .modules-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Strong overrides for module actions and thumb label to avoid external conflicts */
+.lesson-page .module-thumb .thumb-text {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  padding: 8px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(0,0,0,0.12) !important;
+  box-shadow: 0 6px 12px rgba(15,23,42,0.06) !important;
+}
+
+.lesson-page .module-meta {
+  font-size: 14px !important;
+  color: #6b7280 !important;
+  gap: 12px !important;
+}
+
+.lesson-page .module-meta .meta-item {
+  font-size: 14px !important;
+  color: #6b7280 !important;
+  line-height: 1.4 !important;
+}
+
+.lesson-page .module-subject {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 6px 10px !important;
+  border-radius: 999px !important;
+  background: #eef4ff !important;
+  color: #1a4fff !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  margin-bottom: 12px !important;
+}
+
+.lesson-page .module-actions .text-action-btn {
+  padding: 9px 14px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: #f8faff !important;
+  color: #1a6bff !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: background 0.18s, border-color 0.18s, transform 0.18s !important;
+}
+
+.lesson-page .module-actions .text-action-btn:hover {
+  background: #eaf2ff !important;
+  border-color: #c7d9ff !important;
+  transform: translateY(-1px) !important;
+}
+
+.lesson-page .module-actions .text-action-btn.danger {
+  color: #dc2626 !important;
+  border-color: #fbdbdc !important;
+}
+
+.lesson-page .module-actions .text-action-btn.quiz:hover {
+  background: #ecfdf5 !important;
+  border-color: #0f766e !important;
 }
 </style>

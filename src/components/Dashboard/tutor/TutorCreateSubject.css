@@ -124,7 +124,7 @@ button { cursor: pointer; }
   gap: 6px;
   width: 100%;
   padding: 9px 10px;
-  background: #2563eb;
+  background: var(--blue);
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -135,7 +135,7 @@ button { cursor: pointer; }
 }
 
 .btn-create-lesson:hover {
-  background: #1d4ed8;
+  background: var(--blue-dark);
 }
 
 .sidebar-links {

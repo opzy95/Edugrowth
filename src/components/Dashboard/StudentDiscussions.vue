@@ -142,7 +142,12 @@
               style="cursor:pointer"
             >
               <div class="thread-avatar">
-                <img :src="thread.avatar" :alt="thread.author" />
+                <template v-if="thread.avatar && !thread._avatarBroken">
+                  <img :src="thread.avatar" :alt="thread.author" />
+                </template>
+                <div v-else class="thread-avatar-fallback">
+                  {{ thread.author ? thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
+                </div>
                 <span v-if="thread.online" class="online-dot"></span>
               </div>
               <div class="thread-body">
@@ -154,8 +159,7 @@
                 <p class="thread-preview">{{ thread.preview }}</p>
               </div>
               <div class="thread-right">
-                <span :class="['thread-badge', thread.badgeClass]">
-                  <span v-if="thread.badgeIcon" class="badge-dot">!</span>
+                <span v-if="thread.badge && thread.badge !== 'New Activity'" :class="['thread-badge', thread.badgeClass]">
                   {{ thread.badge }}
                 </span>
                 <div class="thread-stats">
@@ -421,25 +425,42 @@ export default {
      * Normalize threads to component format
      */
     normalizeThreads(threads) {
-      return threads.map(thread => ({
-        id: thread.id || thread.thread_id,
-        courseId: thread.courseId,
-        courseName: thread.courseName,
-        subject: thread.subject || thread.courseName || 'General',
-        subjectColor: 'tag-default',
-        author: thread.author || thread.asked_by || 'Anonymous',
-        avatar: `https://i.pravatar.cc/40?img=${Math.floor(Math.random() * 70)}`,
-        online: false,
-        title: thread.title || thread.question || 'Discussion Thread',
-        preview: thread.preview || thread.description || '',
-        badge: 'New Activity',
-        badgeClass: 'badge-new',
-        badgeIcon: true,
-        comments: thread.comments || thread.replies_count || 0,
-        time: thread.time || 'Today',
-        borderColor: 'border-blue',
-        messages: thread.messages || [],
-      }))
+      return threads.map(thread => {
+        const author = thread.author
+          || thread.asked_by
+          || thread.user?.name
+          || thread.user?.full_name
+          || thread.user?.username
+          || 'Anonymous'
+
+        const avatar = thread.avatar
+          || thread.avatar_url
+          || thread.user?.avatar
+          || thread.user?.avatar_url
+          || thread.user?.profile_photo
+          || thread.user?.profile_picture
+          || ''
+
+        return {
+          id: thread.id || thread.thread_id,
+          courseId: thread.courseId,
+          courseName: thread.courseName,
+          subject: thread.subject || thread.lesson_title || thread.courseName || 'General',
+          subjectColor: 'tag-default',
+          author,
+          avatar,
+          online: false,
+          title: thread.title || thread.question || 'Discussion Thread',
+          preview: thread.preview || thread.body || thread.description || '',
+          badge: thread.badge || 'New Activity',
+          badgeClass: 'badge-new',
+          badgeIcon: true,
+          comments: thread.comments ?? thread.replies_count ?? (Array.isArray(thread.messages) ? thread.messages.length : 0),
+          time: thread.time || 'Today',
+          borderColor: 'border-blue',
+          messages: Array.isArray(thread.messages) ? thread.messages : [],
+        }
+      })
     },
 
     /**

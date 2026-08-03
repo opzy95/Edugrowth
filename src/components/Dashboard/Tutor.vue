@@ -294,7 +294,7 @@ export default {
 
 .primary-btn {
   padding: 10px 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: rgb(29,75,188);
   color: #fff;
   border: none;
   border-radius: 6px;

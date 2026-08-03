@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" @click.self="goBack">
-    <div class="modal-content" @click.stop>
+    <div class="modal-content lesson-create-modal" @click.stop>
       <!-- Breadcrumb -->
       <nav class="breadcrumb">
         <a href="#" @click.prevent="goBack">Lessons</a>
@@ -13,12 +13,12 @@
         <h1>{{ currentStep === 'lesson' ? (editLesson || $route.query.lessonId ? 'Edit Lesson' : 'Create New Lesson') : 'Set Quiz for This Lesson' }}</h1>
         <div class="page-header-actions">
           <button class="btn-close" @click="goBack">✕ Cancel</button>
-          <button v-if="currentStep === 'quiz'" class="btn-draft" @click="currentStep = 'lesson'">← Back to Lesson</button>
-          <button v-else class="btn-draft" @click="saveAsDraft">Save as Draft</button>
-          <button v-if="currentStep === 'lesson'" class="btn-publish" @click="goToQuizStep">
+          <button v-if="currentStep === 'quiz'" class="btn-draft" @click="currentStep = 'lesson'" :disabled="isSubmitting">← Back to Lesson</button>
+          <button v-else class="btn-draft" @click="saveAsDraft" :disabled="isSubmitting">{{ isSubmitting ? 'Saving...' : 'Save as Draft' }}</button>
+          <button v-if="currentStep === 'lesson'" class="btn-publish" @click="goToQuizStep" :disabled="isSubmitting">
             Next: Set Quiz →
           </button>
-          <button v-else class="btn-publish" @click="submitLesson">
+          <button v-else class="btn-publish" @click="submitLesson" :disabled="isSubmitting">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;display:inline;vertical-align:middle;margin-right:4px">
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
               <polyline points="17 21 17 13 7 13 7 21"/>
@@ -29,54 +29,15 @@
         </div>
       </div>
 
-      <!-- Two-column layout -->
-      <div class="two-col">
-
-              <!-- Progress Panel -->
-              <div class="progress-panel">
-                <div class="progress-panel-title">Course Progress</div>
-
-                <div class="progress-steps">
-                  <div class="progress-step" :class="{ active: currentStep === 'lesson' }" @click="currentStep = 'lesson'">
-                    <div class="step-dot"><span v-if="currentStep === 'lesson'" class="step-dot-inner"></span></div>
-                    <span class="step-label">Course Information</span>
-                  </div>
-                  <div class="progress-step" :class="{ active: currentStep === 'lesson' }">
-                    <div class="step-dot"></div>
-                    <span class="step-label">Curriculum Planning</span>
-                  </div>
-                  <div class="progress-step" :class="{ active: currentStep === 'lesson' }">
-                    <div class="step-dot"></div>
-                    <span class="step-label">Resources &amp; Media</span>
-                  </div>
-                  <div class="progress-step" :class="{ active: currentStep === 'quiz' }" @click="goToQuizStep">
-                    <div class="step-dot"><span v-if="currentStep === 'quiz'" class="step-dot-inner"></span></div>
-                    <span class="step-label">Assessment &amp; Quiz</span>
-                  </div>
-                  <div class="progress-step" :class="{ active: currentStep === 'lesson' }">
-                    <div class="step-dot"></div>
-                    <span class="step-label">Course Settings</span>
-                  </div>
-                </div>
-
-                <div class="profile-score">
-                  <div class="profile-score-row">
-                    <span class="profile-score-label">Profile Score</span>
-                    <span class="profile-score-pct">{{ profileScore }}%</span>
-                  </div>
-                  <div class="score-bar">
-                    <div class="score-fill" :style="{ width: profileScore + '%' }"></div>
-                  </div>
-                </div>
-              </div>
-
+      <!-- Main form content -->
+      <div class="single-column lesson-create-layout">
               <!-- ═══════════════════════════════════
                    STEP 1 — LESSON INFO
                    ═══════════════════════════════════ -->
               <div class="sections" v-if="currentStep === 'lesson'">
 
                 <!-- Course Information -->
-                <div class="section-card">
+                <div class="section-card lesson-info-card">
                   <div class="section-header">
                     <div class="section-icon blue">ℹ️</div>
                     <div class="section-title-group">
@@ -137,29 +98,18 @@
                         ✓ Selected: {{ form.file.name }}
                       </div>
                     </div>
-                    <div class="form-row form-group">
-                      <div>
-                        <label class="form-label">Grade Level</label>
-                        <select v-model="form.grade" class="form-select">
-                          <option value="">Select Grade</option>
-                          <optgroup label="Basic Grades">
-                            <option>Basic 1</option>
-                            <option>Basic 2</option>
-                            <option>Basic 3</option>
-                            <option>Basic 4</option>
-                            <option>Basic 5</option>
-                            <option>Basic 6</option>
-                          </optgroup>
-                          <optgroup label="Secondary">
-                            <option>jSS1</option>
-                            <option>jSS2</option>
-                            <option>jSS3</option>
-                            <option>SS1</option>
-                            <option>SS2</option>
-                            <option>SS3</option>
-                          </optgroup>
-                        </select>
-                      </div>
+                    <div class="form-group">
+                      <label class="form-label">Class</label>
+                      <select v-model="form.grade" class="form-select">
+                        <option value="">Select Class</option>
+                        <option v-for="gradeOption in classOptions" :key="gradeOption" :value="gradeOption">
+                          {{ gradeOption }}
+                        </option>
+                        <option v-if="form.grade && !classOptions.includes(form.grade)" :value="form.grade">
+                          {{ form.grade }}
+                        </option>
+                      </select>
+                      <small style="color: #6b7280;">Choose the class or grade level for this lesson</small>
                     </div>
                     <div class="form-group">
                       <label class="form-label">Course Description</label>
@@ -339,11 +289,11 @@
               <span class="bb-arrow">→</span>
               <span class="bb-step">3 Publish</span>
             </div>
-            <button v-if="currentStep === 'lesson'" class="btn-publish-now" @click="goToQuizStep">
-              Next: Set Quiz →
+            <button v-if="currentStep === 'lesson'" class="btn-publish-now" @click="goToQuizStep" :disabled="isSubmitting">
+              {{ isSubmitting ? 'Saving...' : 'Next: Set Quiz →' }}
             </button>
-            <button v-else class="btn-publish-now" @click="submitLesson">
-              {{ editLesson ? 'Update Lesson' : 'Publish Lesson' }}
+            <button v-else class="btn-publish-now" @click="submitLesson" :disabled="isSubmitting">
+              {{ isSubmitting ? 'Publishing...' : (editLesson ? 'Update Lesson' : 'Publish Lesson') }}
             </button>
           </div>
     </div><!-- /modal-content -->
@@ -430,6 +380,20 @@ export default {
       profileScore: 25,
 
       courses: [], 
+      classOptions: [
+        'Basic 1',
+        'Basic 2',
+        'Basic 3',
+        'Basic 4',
+        'Basic 5',
+        'Basic 6',
+        'JSS1',
+        'JSS2',
+        'JSS3',
+        'SS1',
+        'SS2',
+        'SS3',
+      ],
 
       form: {
         title: '',
@@ -514,7 +478,21 @@ export default {
 
     // ── Navigation ──────────────────────────────────
     goBack() {
-      this.$router.back()
+      if (this.$route.name === 'CreateLesson') {
+        this.$router.back()
+      } else {
+        this.$emit('close')
+      }
+    },
+
+    finishSave() {
+      const isRouteCreatePage = this.$route.name === 'CreateLesson'
+
+      if (isRouteCreatePage) {
+        this.$router.replace({ name: 'TutorLessons' })
+      } else {
+        this.$emit('close')
+      }
     },
 
     // ── Data Loading ────────────────────────────────
@@ -644,6 +622,8 @@ export default {
 
     // ── Submit ────────────────────────────────────────
     async submitLesson() {
+      if (this.isSubmitting) return
+
       // Validate required fields based on type
       if (!this.form.title.trim()) {
         alert('Please enter a lesson title.')
@@ -720,13 +700,13 @@ export default {
           this.$emit(eventName, result.data)
           console.log('[TutorCreateLesson] ✓ Closing modal/navigating back after successful publish')
           
-          // If using router (not modal), navigate back
+          // If using router (not modal), navigate back to lessons list
           if (this.$route.query.lessonId) {
             console.log('[TutorCreateLesson] ✓ Using router navigation (edit mode)')
             this.$router.back()
           } else {
-            console.log('[TutorCreateLesson] ✓ Emitting close event (modal mode)')
-            this.$emit('close')
+            console.log('[TutorCreateLesson] ✓ Returning to lessons page / closing modal')
+            this.finishSave()
           }
         } else {
           alert(result.error)
@@ -740,6 +720,8 @@ export default {
     },
 
     saveAsDraft() {
+      if (this.isSubmitting) return
+
       if (!this.form.title.trim()) {
         alert('Please enter a lesson title before saving as draft.')
         return
@@ -797,13 +779,13 @@ export default {
             this.$emit(eventName, result.data)
             console.log('[TutorCreateLesson] ✓ Closing modal/navigating back after draft save')
             
-            // If using router (not modal), navigate back
+            // If using router (not modal), navigate back to lessons list
             if (this.$route.query.lessonId) {
               console.log('[TutorCreateLesson] ✓ Using router navigation (edit mode)')
               this.$router.back()
             } else {
-              console.log('[TutorCreateLesson] ✓ Emitting close event (modal mode)')
-              this.$emit('close')
+              console.log('[TutorCreateLesson] ✓ Returning to lessons page / closing modal')
+              this.finishSave()
             }
           } else {
             alert(result.error || 'Unable to save as draft')
@@ -929,6 +911,18 @@ export default {
 
 <style src="./TutorCreateSubject.css" scoped></style>
 <style scoped>
+/* ── Modal polish ── */
+.modal-content {
+  border: 2px solid #2563eb;
+  box-shadow: 0 24px 70px rgba(37, 99, 235, 0.18);
+}
+
+.two-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* ── Quiz step extras ── */
 .quiz-settings-row {
   display: flex;
@@ -1135,6 +1129,26 @@ export default {
   font-size: 12px; font-weight: 600; color: #6b7280;
   border-radius: 0 0 10px 10px;
   margin-top: 4px;
+}
+
+.lesson-create-modal {
+  max-width: 1100px;
+  width: min(1100px, 95vw);
+}
+
+.lesson-create-layout {
+  width: 100%;
+}
+
+.lesson-create-layout .sections {
+  width: 100%;
+}
+
+.lesson-info-card {
+  width: min(90%, 100%);
+  max-width: 100%;
+  margin: 0 auto;
+  display: block;
 }
 
 /* Bottom bar step indicator */

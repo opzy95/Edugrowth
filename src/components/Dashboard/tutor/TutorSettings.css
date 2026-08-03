@@ -1098,7 +1098,7 @@ body {
   display: grid;
   grid-template-columns: 1fr auto;
   padding: 20px;
-  border-radius: 10px;
+  /* border-radius: 10px; */
   margin-bottom: 20px;
   border: 1.5px solid var(--gray-300);
 }
@@ -1110,7 +1110,8 @@ body {
 
 .verification-status-banner.pending {
   background: #fffbeb;
-  border-color: #fde047;
+  border-right: 0 !important;
+  /* border-color: #fde047; */
 }
 
 .status-icon {
@@ -1127,9 +1128,7 @@ body {
   color: #22c55e;
 }
 
-.verification-status-banner.pending .status-icon {
-  color: #eab308;
-}
+
 
 .status-info {
   display: flex;
@@ -1227,7 +1226,7 @@ body {
 
 .doc-status-badge.pending {
   background: #fef3c7;
-  color: #b45309;
+  /* color: #b45309; */
 }
 
 .doc-status-badge.approved {

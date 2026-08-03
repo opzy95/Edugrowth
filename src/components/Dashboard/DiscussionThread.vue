@@ -13,16 +13,16 @@
           <div class="dt-header-info">
             <div class="dt-header-tags">
               <span class="dt-subject-tag" :class="subjectColorClass">{{ thread.subject }}</span>
-              <span :class="['dt-status-badge', statusClass]">{{ thread.badge }}</span>
+              <span v-if="thread.badge && thread.badge !== 'New Activity'" :class="['dt-status-badge', statusClass]">{{ thread.badge }}</span>
             </div>
             <h2 class="dt-title">{{ thread.title }}</h2>
             <div class="dt-meta-row">
-              <template v-if="thread.avatar">
-                <img :src="thread.avatar" :alt="thread.author" class="dt-author-avatar"/>
-              </template>
-              <div v-else class="dt-author-avatar dt-avatar-fallback">
-                {{ thread.author ? thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
-              </div>
+                <template v-if="thread.avatar && !thread._avatarBroken">
+                  <img :src="thread.avatar" :alt="thread.author" class="dt-author-avatar" @error="handleOpAvatarError"/>
+                </template>
+                <div v-else class="dt-author-avatar dt-avatar-fallback">
+                  {{ thread.author ? thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
+                </div>
               <span class="dt-author-name">{{ thread.author }}</span>
               <span class="dt-dot">·</span>
               <span class="dt-time">{{ thread.time }}</span>
@@ -37,14 +37,6 @@
           </div>
         </div>
         <div class="dt-header-actions">
-          <button
-            v-if="isTutor"
-            class="dt-resolve-btn"
-            :class="{ resolved: thread.badge === '✓ Resolved' }"
-            @click="toggleResolve"
-          >
-            {{ thread.badge === '✓ Resolved' ? '↩ Reopen' : '✓ Mark Resolved' }}
-          </button>
           <button class="dt-close-btn" @click="$emit('close')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -62,8 +54,8 @@
           <!-- Original post -->
           <div class="dt-original-post">
             <div class="dt-op-avatar-col">
-              <template v-if="thread.avatar && !avatarBroken">
-                <img :src="thread.avatar" :alt="thread.author" class="dt-op-avatar" @error="onAvatarError"/>
+              <template v-if="thread.avatar && !thread._avatarBroken">
+                <img :src="thread.avatar" :alt="thread.author" class="dt-op-avatar" @error="handleOpAvatarError"/>
               </template>
               <div v-else class="dt-op-avatar dt-avatar-fallback">
                 {{ thread.author ? thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
@@ -73,7 +65,7 @@
             <div class="dt-op-content">
               <div class="dt-op-name-row">
                 <strong class="dt-op-name">{{ thread.author }}</strong>
-                <span class="dt-op-role-badge">Student</span>
+                <span class="dt-op-role-badge">{{ displayRoleFor(thread) === 'tutor' ? 'Tutor' : 'Student' }}</span>
                 <span class="dt-op-time">{{ thread.time }}</span>
               </div>
               <p class="dt-op-text">{{ thread.body || thread.preview }}</p>
@@ -111,7 +103,7 @@
                 v-for="comment in sortedComments"
                 :key="comment.id"
                 class="dt-comment"
-                :class="{ 'dt-comment-tutor': comment.role === 'tutor', 'dt-comment-pinned': comment.pinned }"
+                :class="{ 'dt-comment-tutor': displayRoleFor(comment) === 'tutor', 'dt-comment-pinned': comment.pinned }"
               >
                 <!-- Pin badge -->
                 <div v-if="comment.pinned" class="dt-pinned-label">
@@ -123,10 +115,10 @@
 
                 <div class="dt-comment-inner">
                   <div class="dt-comment-avatar-col">
-                    <template v-if="comment.avatar">
-                      <img :src="comment.avatar" :alt="comment.author" class="dt-comment-avatar" @error="comment.avatar = ''" />
+                    <template v-if="comment.avatar && !comment._avatarBroken">
+                      <img :src="comment.avatar" :alt="comment.author" class="dt-comment-avatar" @error="handleCommentAvatarError(comment)" />
                     </template>
-                    <div v-else class="dt-comment-avatar" :class="comment.role">
+                    <div v-else class="dt-comment-avatar" :class="displayRoleFor(comment)">
                       {{ comment.initials }}
                     </div>
                     <div class="dt-comment-thread-line" v-if="comment.replies && comment.replies.length"></div>
@@ -135,8 +127,8 @@
                   <div class="dt-comment-content">
                     <div class="dt-comment-name-row">
                       <strong class="dt-comment-name">{{ comment.author }}</strong>
-                      <span class="dt-comment-role-badge" :class="comment.role">
-                        {{ comment.role === 'tutor' ? 'Tutor' : 'Student' }}
+                      <span class="dt-comment-role-badge" :class="displayRoleFor(comment)">
+                        {{ displayRoleFor(comment) === 'tutor' ? 'Tutor' : 'Student' }}
                       </span>
                       <span class="dt-comment-time">{{ comment.time }}</span>
                       <div class="dt-comment-actions" v-if="isTutor">
@@ -161,14 +153,14 @@
                     <!-- Nested replies -->
                     <div class="dt-nested-replies" v-if="comment.replies && comment.replies.length">
                       <div v-for="reply in comment.replies" :key="reply.id" class="dt-nested-reply">
-                        <template v-if="reply.avatar">
-                          <img :src="reply.avatar" :alt="reply.author" class="dt-comment-avatar sm" @error="reply.avatar = ''" />
+                        <template v-if="reply.avatar && !reply._avatarBroken">
+                          <img :src="reply.avatar" :alt="reply.author" class="dt-comment-avatar sm" @error="handleCommentAvatarError(reply)" />
                         </template>
-                        <div v-else class="dt-comment-avatar sm" :class="reply.role">{{ reply.initials }}</div>
+                        <div v-else class="dt-comment-avatar sm" :class="displayRoleFor(reply)">{{ reply.initials }}</div>
                         <div class="dt-nested-reply-content">
                           <div class="dt-comment-name-row">
                             <strong class="dt-comment-name">{{ reply.author }}</strong>
-                            <span class="dt-comment-role-badge" :class="reply.role">{{ reply.role === 'tutor' ? 'Tutor' : 'Student' }}</span>
+                            <span class="dt-comment-role-badge" :class="displayRoleFor(reply)">{{ displayRoleFor(reply) === 'tutor' ? 'Tutor' : 'Student' }}</span>
                             <span class="dt-comment-time">{{ reply.time }}</span>
                           </div>
                           <p class="dt-comment-text">{{ reply.text }}</p>
@@ -191,7 +183,7 @@
               <span class="dt-info-label">Subject</span>
               <span class="dt-info-val">{{ thread.subject }}</span>
             </div>
-            <div class="dt-info-row">
+            <div class="dt-info-row" v-if="thread.badge && thread.badge !== 'New Activity'">
               <span class="dt-info-label">Status</span>
               <span :class="['dt-info-val', statusClass]">{{ thread.badge }}</span>
             </div>
@@ -224,8 +216,8 @@
       <!-- ── REPLY BOX ── -->
       <div class="dt-reply-box">
         <div v-if="replyingTo" class="dt-replying-to">
-          <template v-if="replyingTo.avatar">
-            <img :src="replyingTo.avatar" :alt="replyingTo.author" class="dt-replying-to-avatar" @error="replyingTo.avatar = ''" />
+          <template v-if="replyingTo.avatar && !replyingTo._avatarBroken">
+            <img :src="replyingTo.avatar" :alt="replyingTo.author" class="dt-replying-to-avatar" @error="handleCommentAvatarError(replyingTo)" />
           </template>
           <div v-else class="dt-replying-to-avatar dt-avatar-fallback">
             {{ replyingTo.author ? replyingTo.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??' }}
@@ -296,11 +288,19 @@ export default {
       immediate: true,
       handler(newThread) {
         this.avatarBroken = false
+        if (newThread) {
+          newThread._avatarBroken = false
+        }
         this.postLikes = Number(newThread?.likes || newThread?.like_count || 0)
 
         // Load messages from thread when it changes
         if (newThread && newThread.messages) {
-          this.comments = newThread.messages.map(msg => ({ ...msg, expanded: false }))
+          this.comments = newThread.messages.map(msg => {
+            const initials = msg.author ? msg.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : '??'
+            const role = this.displayRoleFor(msg)
+            const created_at = msg.created_at || msg.createdAt || null
+            return { ...msg, expanded: false, initials, role, created_at, _avatarBroken: false }
+          })
           console.log('[DiscussionThread] Loaded', this.comments.length, 'messages')
         } else {
           this.comments = []
@@ -327,14 +327,13 @@ export default {
     participants() {
       const seen = new Set()
       const list = []
-      // Thread author
-      list.push({ name: this.thread.author, initials: this.thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase(), role: 'student' })
+      const threadRole = this.displayRoleFor(this.thread)
+      list.push({ name: this.thread.author, initials: this.thread.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase(), role: threadRole })
       seen.add(this.thread.author)
-      // Comment authors
       this.comments.forEach(c => {
         if (!seen.has(c.author)) {
           seen.add(c.author)
-          list.push({ name: c.author, initials: c.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase(), role: c.role })
+          list.push({ name: c.author, initials: c.author.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase(), role: this.displayRoleFor(c) })
         }
       })
       return list.slice(0, 6)
@@ -354,6 +353,37 @@ export default {
   },
 
   methods: {
+    handleOpAvatarError() {
+      this.avatarBroken = true
+      // also flag thread so parent displays initials consistently
+      try { this.thread._avatarBroken = true } catch (e) {}
+    },
+
+    handleCommentAvatarError(comment) {
+      try {
+        comment.avatar = ''
+        comment._avatarBroken = true
+      } catch (e) {
+        console.warn('[DiscussionThread] Failed to set comment avatar fallback', e)
+      }
+    },
+
+    displayRoleFor(msg) {
+      const rawRole = msg?.role || msg?.author_role || msg?.user_role || msg?.user_type || msg?.type || msg?.account_type || '';
+      const roleText = String(rawRole).trim().toLowerCase();
+
+      if (msg?.is_tutor || msg?.isTutor || msg?.user?.is_tutor || msg?.user?.isTutor) {
+        return 'tutor'
+      }
+      if (['tutor', 'teacher', 'instructor', 'lecturer', 'staff', 'admin', 'moderator'].includes(roleText)) {
+        return 'tutor'
+      }
+      if (['student', 'learner', 'member', 'user', 'participant'].includes(roleText)) {
+        return 'student'
+      }
+
+      return 'student'
+    },
     async postComment() {
       if (!this.newComment.trim()) return
 
@@ -434,10 +464,6 @@ export default {
     },
 
     likePost() { this.postLikes++ },
-
-    onAvatarError() {
-      this.avatarBroken = true
-    },
 
     async togglePin(comment) {
       comment.pinned = !comment.pinned

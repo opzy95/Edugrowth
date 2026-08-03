@@ -106,141 +106,14 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   TWO-COLUMN LAYOUT
+   SINGLE-COLUMN LAYOUT
    ═══════════════════════════════════════════════════════════════════ */
 
-.two-col {
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 0;
-  flex: 1;
-  overflow: hidden;
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   PROGRESS PANEL (LEFT SIDEBAR)
-   ═══════════════════════════════════════════════════════════════════ */
-
-.progress-panel {
-  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
-  border-right: 1px solid #e5e7eb;
-  padding: 24px;
-  overflow-y: auto;
-}
-
-.progress-panel-title {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #9ca3af;
-  letter-spacing: 0.5px;
-  margin-bottom: 16px;
-}
-
-.progress-steps {
+.single-column {
   display: flex;
   flex-direction: column;
-  gap: 0;
-  margin-bottom: 32px;
-}
-
-.progress-step {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 12px 0;
-  position: relative;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.progress-step.active {
-  color: #667eea;
-}
-
-.progress-step:hover {
-  color: #667eea;
-}
-
-.step-dot {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #e5e7eb;
-  border: 2px solid #d1d5db;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  position: relative;
-  transition: all 0.2s;
-}
-
-.progress-step.active .step-dot {
-  background: #667eea;
-  border-color: #667eea;
-}
-
-.step-dot-inner {
-  width: 8px;
-  height: 8px;
-  background: #fff;
-  border-radius: 50%;
-}
-
-.step-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #6b7280;
-  margin-top: 4px;
-}
-
-.progress-step.active .step-label {
-  color: #667eea;
-  font-weight: 700;
-}
-
-/* Profile score section */
-.profile-score {
-  margin-top: 32px;
-  padding-top: 32px;
-  border-top: 1px solid #e5e7eb;
-}
-
-.profile-score-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.profile-score-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #9ca3af;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.profile-score-pct {
-  font-size: 18px;
-  font-weight: 700;
-  color: #1a1d23;
-}
-
-.score-bar {
-  width: 100%;
-  height: 4px;
-  background: #e5e7eb;
-  border-radius: 2px;
+  flex: 1;
   overflow: hidden;
-}
-
-.score-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-  border-radius: 2px;
-  transition: width 0.3s;
 }
 
 /* ═══════════════════════════════════════════════════════════════════

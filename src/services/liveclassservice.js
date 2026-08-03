@@ -150,9 +150,18 @@ export default {
 
   // Student endpoints
   getStudentLiveClasses() {
-    return api.get('/live-classes').then(response => {
-      const payload = response.data ?? response;
-      return this.normalizeLiveClassesResponse(payload);
+    const loadFromEndpoint = (endpoint) => {
+      return api.get(endpoint).then(response => {
+        const payload = response.data ?? response;
+        return this.normalizeLiveClassesResponse(payload);
+      });
+    };
+
+    return loadFromEndpoint('/student/live-classes').catch((error) => {
+      if (error?.response?.status === 404 || error?.response?.status === 405) {
+        return loadFromEndpoint('/live-classes');
+      }
+      throw error;
     });
   },
 

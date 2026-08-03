@@ -27,7 +27,7 @@
 
 .verification-status-banner.pending {
   background: linear-gradient(135deg, #fef3c7 0%, #fefce8 100%);
-  border-left-color: #f59e0b;
+  border-left-color: rgb(34,89,216);
 }
 
 .verification-status-banner.pending .status-icon {

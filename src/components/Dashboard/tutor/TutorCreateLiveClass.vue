@@ -16,38 +16,8 @@
         </div>
       </div>
 
-      <!-- Two-column layout -->
-      <div class="two-col">
-        <!-- Progress Panel -->
-        <div class="progress-panel">
-          <div class="progress-panel-title">Setup Steps</div>
-          <div class="progress-steps">
-            <div class="progress-step" :class="{ active: true }">
-              <div class="step-dot"><span class="step-dot-inner"></span></div>
-              <span class="step-label">Class Details</span>
-            </div>
-            <div class="progress-step">
-              <div class="step-dot"></div>
-              <span class="step-label">Schedule</span>
-            </div>
-            <div class="progress-step">
-              <div class="step-dot"></div>
-              <span class="step-label">Settings</span>
-            </div>
-          </div>
-
-          <div class="profile-score">
-            <div class="profile-score-row">
-              <span class="profile-score-label">Completion</span>
-              <span class="profile-score-pct">33%</span>
-            </div>
-            <div class="score-bar">
-              <div class="score-fill" :style="{ width: '33%' }"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Form Content -->
+      <!-- Form Content -->
+      <div class="single-column">
         <div class="sections">
           <!-- Success Message -->
           <div v-if="createdClass" class="section-card success-state">
@@ -121,6 +91,17 @@
                   <small style="color: #6b7280;">Make it descriptive so students know what to expect</small>
                 </div>
 
+                <div class="form-group">
+                  <label class="form-label">Class</label>
+                  <select v-model="form.class_level" class="form-select">
+                    <option value="">Select Class</option>
+                    <option v-for="gradeOption in classOptions" :key="gradeOption" :value="gradeOption">
+                      {{ gradeOption }}
+                    </option>
+                  </select>
+                  <small style="color: #6b7280;">Choose the class or grade level for this live class</small>
+                </div>
+
                 <!-- Description -->
                 <div class="form-group">
                   <label class="form-label">Description</label>
@@ -192,10 +173,25 @@ export default {
       loading: false,
       createdClass: null,
       courses: [],
+      classOptions: [
+        'Basic 1',
+        'Basic 2',
+        'Basic 3',
+        'Basic 4',
+        'Basic 5',
+        'Basic 6',
+        'JSS1',
+        'JSS2',
+        'JSS3',
+        'SS1',
+        'SS2',
+        'SS3',
+      ],
       errorMessage: '',
       form: {
         course_id: '',
         title: '',
+        class_level: '',
         description: '',
         start_time: '',
       },
@@ -246,6 +242,7 @@ export default {
         const payload = {
           course_id: this.form.course_id,
           title: this.form.title,
+          class_level: this.form.class_level,
           start_time: this.form.start_time,
           description: this.form.description,
         }
